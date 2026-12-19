@@ -4,35 +4,32 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.firmwarejourney.app.data.preferences.ThemeMode
+import com.firmwarejourney.app.ui.FirmwareJourneyRoot
+import com.firmwarejourney.app.ui.MainViewModel
 import com.firmwarejourney.app.ui.theme.FirmwareJourneyTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val app = application as FirmwareJourneyApp
         setContent {
-            FirmwareJourneyTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Firmware Journey",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                    }
-                }
+            val viewModel: MainViewModel = viewModel(
+                factory = MainViewModel.Factory(app.container)
+            )
+            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            FirmwareJourneyTheme(darkTheme = darkTheme) {
+                FirmwareJourneyRoot(viewModel = viewModel)
             }
         }
     }

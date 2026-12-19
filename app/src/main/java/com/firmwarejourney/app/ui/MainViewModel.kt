@@ -1,0 +1,221 @@
+package com.firmwarejourney.app.ui
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.firmwarejourney.app.data.local.entity.ModuleDayEntity
+import com.firmwarejourney.app.data.local.entity.ModuleTaskEntity
+import com.firmwarejourney.app.data.preferences.ThemeMode
+import com.firmwarejourney.app.di.AppContainer
+import com.firmwarejourney.app.domain.model.ActiveModuleDashboard
+import com.firmwarejourney.app.domain.model.ContributionCell
+import com.firmwarejourney.app.domain.model.ModuleSummary
+import com.firmwarejourney.app.domain.parser.ParseResult
+import com.firmwarejourney.app.domain.parser.ParseValidationError
+import com.firmwarejourney.app.domain.queue.TaskToggleResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed interface ImportDialogState {
+    data object Idle : ImportDialogState
+    data class Preview(val parsed: ParseResult.Success) : ImportDialogState
+    data class Error(val errors: List<ParseValidationError>) : ImportDialogState
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModel(
+    private val container: AppContainer
+) : ViewModel() {
+
+    val themeMode: StateFlow<ThemeMode> = container.preferences.themeMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+
+    val activeDashboard: StateFlow<ActiveModuleDashboard?> =
+        container.queueEngine.observeActiveModuleDashboard()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val moduleSummaries: StateFlow<List<ModuleSummary>> =
+        container.repository.observeModuleSummaries()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val contributionWeeks: StateFlow<List<List<ContributionCell?>>> =
+        container.contributionGraphCalculator.observeContributionWeeks()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val completedDaysForActiveModule: StateFlow<List<ModuleDayEntity>> =
+        container.repository.observeActiveModule()
+            .flatMapLatest { module ->
+                if (module == null) flowOf(emptyList())
+                else container.repository.observeCompletedDays(module.moduleId)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _importDialogState = MutableStateFlow<ImportDialogState>(ImportDialogState.Idle)
+    val importDialogState: StateFlow<ImportDialogState> = _importDialogState.asStateFlow()
+
+    private val _isImporting = MutableStateFlow(false)
+    val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
+
+    private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
+
+    private val _selectedCompletedDayTasks = MutableStateFlow<Pair<ModuleDayEntity, List<ModuleTaskEntity>>?>(null)
+    val selectedCompletedDayTasks: StateFlow<Pair<ModuleDayEntity, List<ModuleTaskEntity>>?> =
+        _selectedCompletedDayTasks.asStateFlow()
+
+    fun handlePickedMarkdownUri(uri: Uri) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val displayName = container.fileStorage.resolveDisplayName(uri).orEmpty()
+                    val content = container.fileStorage.readTextFromUri(uri)
+                    container.markdownParser.parse(content, displayName)
+                } catch (e: Exception) {
+                    ParseResult.Failure(
+                        listOf(
+                            ParseValidationError(
+                                lineNumber = null,
+                                message = e.message ?: "Failed to read the selected file."
+                            )
+                        )
+                    )
+                }
+            }
+            _importDialogState.value = when (result) {
+                is ParseResult.Success -> ImportDialogState.Preview(result)
+                is ParseResult.Failure -> ImportDialogState.Error(result.errors)
+            }
+        }
+    }
+
+    fun dismissImportDialog() {
+        _importDialogState.value = ImportDialogState.Idle
+    }
+
+    fun confirmImport() {
+        val current = _importDialogState.value as? ImportDialogState.Preview ?: return
+        if (_isImporting.value) return
+        viewModelScope.launch {
+            _isImporting.value = true
+            try {
+                val imported = withContext(Dispatchers.IO) {
+                    container.repository.importParsedModule(
+                        parsed = current.parsed,
+                        activateImmediately = true
+                    )
+                }
+                container.widgetRefreshCallback.refreshAllWidgets()
+                _importDialogState.value = ImportDialogState.Idle
+                _snackbarMessages.tryEmit("Imported \"${imported.name}\" (${imported.totalDays} days).")
+            } catch (e: Exception) {
+                _importDialogState.value = ImportDialogState.Error(
+                    listOf(
+                        ParseValidationError(
+                            lineNumber = null,
+                            message = "Database import failed: ${e.message ?: "Unknown error"}"
+                        )
+                    )
+                )
+            } finally {
+                _isImporting.value = false
+            }
+        }
+    }
+
+    fun toggleTask(taskId: String) {
+        viewModelScope.launch {
+            when (val res = container.queueEngine.toggleTaskCompletion(taskId)) {
+                is TaskToggleResult.DayCompleted -> {
+                    _snackbarMessages.tryEmit(
+                        "Day ${res.completedDayNumber} completed. Day ${res.unlockedDayNumber} unlocked!"
+                    )
+                }
+                is TaskToggleResult.ModuleCompleted -> {
+                    _snackbarMessages.tryEmit(
+                        "Module \"${res.moduleName}\" completed (${res.totalDays} days)!"
+                    )
+                }
+                is TaskToggleResult.TaskUpdated,
+                is TaskToggleResult.Ignored -> Unit
+            }
+        }
+    }
+
+    fun switchActiveModule(moduleId: String) {
+        viewModelScope.launch {
+            container.repository.switchActiveModule(moduleId)
+            container.widgetRefreshCallback.refreshAllWidgets()
+            _snackbarMessages.tryEmit("Switched active module.")
+        }
+    }
+
+    fun setModuleArchived(moduleId: String, archived: Boolean) {
+        viewModelScope.launch {
+            container.repository.setModuleArchived(moduleId, archived)
+            container.widgetRefreshCallback.refreshAllWidgets()
+            _snackbarMessages.tryEmit(if (archived) "Module archived." else "Module restored.")
+        }
+    }
+
+    fun deleteModule(moduleId: String) {
+        viewModelScope.launch {
+            container.repository.deleteModule(moduleId)
+            container.widgetRefreshCallback.refreshAllWidgets()
+            _snackbarMessages.tryEmit("Module deleted.")
+        }
+    }
+
+    fun resetActiveModule(clearContributionHistory: Boolean = false) {
+        val active = activeDashboard.value?.module ?: return
+        viewModelScope.launch {
+            container.queueEngine.resetModuleProgress(
+                moduleId = active.moduleId,
+                clearContributionHistory = clearContributionHistory
+            )
+            _snackbarMessages.tryEmit("Reset \"${active.name}\" back to Day 1.")
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            container.preferences.setThemeMode(mode)
+        }
+    }
+
+    fun openCompletedDayDetails(day: ModuleDayEntity) {
+        viewModelScope.launch {
+            val tasks = withContext(Dispatchers.IO) {
+                container.repository.getTasksForDay(day.dayId)
+            }
+            _selectedCompletedDayTasks.value = day to tasks
+        }
+    }
+
+    fun closeCompletedDayDetails() {
+        _selectedCompletedDayTasks.value = null
+    }
+
+    fun emitMessage(message: String) {
+        _snackbarMessages.tryEmit(message)
+    }
+
+    class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return MainViewModel(container) as T
+        }
+    }
+}
