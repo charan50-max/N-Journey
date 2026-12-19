@@ -123,7 +123,7 @@ fun SettingsScreen(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "100% offline-first • No internet permission • Zero background battery drain • Follows system Light/Dark theme.",
+                    text = "100% offline core • Zero tracking or cloud sync • Optional GitHub update check when online • Zero background battery drain.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

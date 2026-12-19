@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.firmwarejourney.app.BuildConfig
 import com.firmwarejourney.app.data.local.entity.ModuleDayEntity
 import com.firmwarejourney.app.data.local.entity.ModuleTaskEntity
 import com.firmwarejourney.app.di.AppContainer
@@ -16,6 +17,7 @@ import com.firmwarejourney.app.domain.parser.ParseValidationError
 import com.firmwarejourney.app.domain.queue.AdvanceNodeResult
 import com.firmwarejourney.app.domain.queue.MonthlyContributionCalendar
 import com.firmwarejourney.app.domain.queue.TaskToggleResult
+import com.firmwarejourney.app.domain.update.AppUpdateInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -78,10 +80,25 @@ class MainViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiLoadState.Loading)
 
+    private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
     init {
         viewModelScope.launch {
             container.preferences.ensureFirstLaunchDateRecorded()
         }
+        viewModelScope.launch {
+            val update = withContext(Dispatchers.IO) {
+                container.updateChecker.checkForUpdate(BuildConfig.VERSION_NAME)
+            }
+            if (update != null) {
+                _availableUpdate.value = update
+            }
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        _availableUpdate.value = null
     }
 
     val completedDaysForActiveModule: StateFlow<List<ModuleDayEntity>> =

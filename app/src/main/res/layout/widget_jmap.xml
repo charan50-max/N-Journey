@@ -151,6 +151,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
@@ -180,6 +181,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
@@ -209,6 +211,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
@@ -238,6 +241,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />

@@ -10,6 +10,7 @@ import com.firmwarejourney.app.domain.parser.MarkdownModuleParser
 import com.firmwarejourney.app.domain.queue.ContributionGraphCalculator
 import com.firmwarejourney.app.domain.queue.QueueEngine
 import com.firmwarejourney.app.domain.queue.WidgetRefreshCallback
+import com.firmwarejourney.app.domain.update.GitHubUpdateChecker
 
 class AppContainer(context: Context) {
 
@@ -66,5 +67,9 @@ class AppContainer(context: Context) {
                 widgetRefreshCallback.refreshAllWidgets()
             }
         )
+    }
+
+    val updateChecker: GitHubUpdateChecker by lazy {
+        GitHubUpdateChecker(appContext)
     }
 }
