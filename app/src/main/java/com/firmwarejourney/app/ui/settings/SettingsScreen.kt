@@ -148,12 +148,12 @@ fun SettingsScreen(
         item {
             SettingsCard(title = "About") {
                 Text(
-                    text = "Firmware Journey v${BuildConfig.VERSION_NAME}",
+                    text = "J-map v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "100% offline-first • No internet permission • No account or cloud sync • All data stays on your device.",
+                    text = "100% offline-first • No internet permission • Zero background battery drain • All data stays on your device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

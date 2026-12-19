@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Firmware Journey</string>
-    <string name="widget_description">Sequential daily learning checklist and progress tracker</string>
+    <string name="app_name">J-map</string>
+    <string name="widget_description">Offline sequential learning checklist and progress tracker</string>
 </resources>

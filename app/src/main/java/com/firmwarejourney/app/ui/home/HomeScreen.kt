@@ -146,7 +146,7 @@ fun HomeScreen(
                         AnimatedProgressBar(
                             fraction = dashboard.dailyProgress.fraction,
                             label = "Daily Progress",
-                            trailingText = "${dashboard.dailyProgress.completedTasks}/${dashboard.dailyProgress.totalTasks} • ${dashboard.dailyProgress.percentage.toInt()}%"
+                            trailingText = "${dashboard.dailyProgress.completedTasks}/${dashboard.dailyProgress.totalTasks} • ${kotlin.math.round(dashboard.dailyProgress.percentage).toInt()}%"
                         )
                     }
                 }
