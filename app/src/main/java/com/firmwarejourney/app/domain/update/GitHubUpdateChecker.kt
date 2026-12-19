@@ -40,7 +40,7 @@ internal data class GitHubReleaseAsset(
 class GitHubUpdateChecker(
     private val context: Context,
     private val repoOwner: String = "charan50-max",
-    private val repoName: String = "F-journey"
+    private val repoName: String = "N-Journey"
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }

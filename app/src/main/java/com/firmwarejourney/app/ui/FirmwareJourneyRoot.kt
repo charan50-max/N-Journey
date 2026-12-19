@@ -280,7 +280,7 @@ fun FirmwareJourneyRoot(
                     onReplayWalkthroughClick = viewModel::replayOnboarding,
                     onShareAppClick = {
                         runCatching {
-                            val shareText = "Check out N-Journey — an offline, self-paced Markdown learning roadmap & 4x2 home-screen widget app for Android!\n\nDownload here: https://charan50-max.github.io/F-journey/"
+                            val shareText = "Check out N-Journey — an offline, self-paced Markdown learning roadmap & 4x2 home-screen widget app for Android!\n\nDownload here: https://charan50-max.github.io/N-Journey/"
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_SUBJECT, "N-Journey Android App")

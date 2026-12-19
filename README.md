@@ -8,9 +8,9 @@ Import any complete self-paced learning roadmap from a single local Markdown (`.
 
 ## Download & Install (1-Tap)
 
-- **Official Download Page**: **[https://charan50-max.github.io/F-journey/](https://charan50-max.github.io/F-journey/)**
-- **Direct 1-Tap APK Download**: **[Download N-Journey-latest.apk (1.3 MB)](https://github.com/charan50-max/F-journey/releases/latest/download/N-Journey-latest.apk)**
-- **All GitHub Releases**: **[GitHub Releases](https://github.com/charan50-max/F-journey/releases)** (or [`releases/N-Journey-v1.0.0-release.apk`](releases/N-Journey-v1.0.0-release.apk))
+- **Official Download Page**: **[https://charan50-max.github.io/N-Journey/](https://charan50-max.github.io/N-Journey/)**
+- **Direct 1-Tap APK Download**: **[Download N-Journey-latest.apk (1.3 MB)](https://github.com/charan50-max/N-Journey/releases/latest/download/N-Journey-latest.apk)**
+- **All GitHub Releases**: **[GitHub Releases](https://github.com/charan50-max/N-Journey/releases)** (or [`releases/N-Journey-v1.0.1-release.apk`](releases/N-Journey-v1.0.1-release.apk))
 
 1. Tap the download link on your Android phone (Android 8.0 / API 26+).
 2. Open the downloaded `.apk`. If prompted, allow **Install unknown apps** for your browser or file manager, then tap **Install**.
@@ -36,7 +36,7 @@ All core functionality runs **100% locally on your Android device** (verified in
 - No backend server, no cloud database, no login or account, no ads, no analytics, and no telemetry.
 - `android:allowBackup="false"` keeps your local Room database off cloud auto-backup.
 - Imported `.md` files are copied immediately into private app storage (`filesDir/modules/<moduleId>.md`) with canonical path-traversal guards and a 10 MB streaming OOM cap.
-- **Optional GitHub Update Check**: Uses `android.permission.INTERNET` and `ACCESS_NETWORK_STATE` strictly for a single foreground-only, read-only `GET https://api.github.com/repos/charan50-max/F-journey/releases/latest` request when online. Zero user data is sent, download URLs are strictly allowlisted to this GitHub repository, and when offline it silently skips.
+- **Optional GitHub Update Check**: Uses `android.permission.INTERNET` and `ACCESS_NETWORK_STATE` strictly for a single foreground-only, read-only `GET https://api.github.com/repos/charan50-max/N-Journey/releases/latest` request when online. Zero user data is sent, download URLs are strictly allowlisted to this GitHub repository, and when offline it silently skips.
 
 ---
 
@@ -206,7 +206,7 @@ Available under **Settings → Local Progress Backup** (strictly separated from 
 
 ### APK Output Paths
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- Signed Release APK: `app/build/outputs/apk/release/app-release.apk` (also copied to `releases/N-Journey-v1.0.0-release.apk`)
+- Signed Release APK: `app/build/outputs/apk/release/app-release.apk` (also copied to `releases/N-Journey-v1.0.1-release.apk`)
 
 ---
 

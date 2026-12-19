@@ -38,7 +38,7 @@ jobs:
 
       - name: Prepare stable latest APK alias
         run: |
-          APK=$(ls releases/*-release.apk | head -n 1)
+          APK=$(ls -v releases/*-release.apk | tail -n 1)
           cp "$APK" releases/N-Journey-latest.apk
 
       - name: Publish GitHub Release with Signed APK

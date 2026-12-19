@@ -31,12 +31,12 @@ class GitHubUpdateCheckerTest {
         val validJson = """
             {
               "tag_name": "v1.1.0",
-              "html_url": "https://github.com/charan50-max/F-journey/releases/tag/v1.1.0",
+              "html_url": "https://github.com/charan50-max/N-Journey/releases/tag/v1.1.0",
               "body": "Bug fixes",
               "assets": [
                 {
-                  "name": "J-map-v1.1.0-release.apk",
-                  "browser_download_url": "https://github.com/charan50-max/F-journey/releases/download/v1.1.0/J-map-v1.1.0-release.apk"
+                  "name": "N-Journey-v1.1.0-release.apk",
+                  "browser_download_url": "https://github.com/charan50-max/N-Journey/releases/download/v1.1.0/N-Journey-v1.1.0-release.apk"
                 }
               ]
             }
@@ -45,7 +45,7 @@ class GitHubUpdateCheckerTest {
         val update = checker.parseReleaseIfNewer(validJson, "1.0.0")
         assertNotNull(update)
         assertEquals("1.1.0", update!!.latestVersion)
-        assertTrue(update.downloadUrl.endsWith("J-map-v1.1.0-release.apk"))
+        assertTrue(update.downloadUrl.endsWith("N-Journey-v1.1.0-release.apk"))
 
         // Same version returns null
         assertNull(checker.parseReleaseIfNewer(validJson, "1.1.0"))

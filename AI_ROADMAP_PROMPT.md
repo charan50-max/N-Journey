@@ -71,4 +71,4 @@ If you prefer to write or edit your roadmap manually, follow this exact structur
 
 > **Tip**: Save the file with a `.md` extension (e.g., `my_roadmap.md`), copy it to your phone's **Downloads** folder, open **N-Journey**, and tap **+ Create Module**.
 >
-> **Download N-Journey**: https://charan50-max.github.io/F-journey/
+> **Download N-Journey**: https://charan50-max.github.io/N-Journey/
