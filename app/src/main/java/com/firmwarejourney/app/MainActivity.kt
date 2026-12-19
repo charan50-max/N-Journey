@@ -8,10 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.firmwarejourney.app.data.preferences.ThemeMode
 import com.firmwarejourney.app.ui.FirmwareJourneyRoot
 import com.firmwarejourney.app.ui.MainViewModel
 import com.firmwarejourney.app.ui.theme.FirmwareJourneyTheme
@@ -24,12 +21,7 @@ class MainActivity : ComponentActivity() {
             val viewModel: MainViewModel = viewModel(
                 factory = MainViewModel.Factory(app.container)
             )
-            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-            val darkTheme = when (themeMode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
+            val darkTheme = isSystemInDarkTheme()
 
             // Ensure status bar and navigation bar icons are always clearly visible
             // in both Light mode (dark icons) and Dark mode (light icons).

@@ -343,8 +343,11 @@ class QueueEngine(
 
     suspend fun getActiveModuleDashboardSnapshot(): ActiveModuleDashboard? {
         val activeModule = moduleDao.getActiveModule() ?: return null
-        val queue = reconcileQueueState(activeModule.moduleId) ?: return null
+        val queue = queueStateDao.getQueueState(activeModule.moduleId)
+            ?: reconcileQueueState(activeModule.moduleId)
+            ?: return null
         val currentNode = dayDao.getDay(activeModule.moduleId, queue.currentDayNumber)
+            ?: reconcileQueueState(activeModule.moduleId)?.let { dayDao.getDay(activeModule.moduleId, it.currentDayNumber) }
         val currentNodeTasks = if (currentNode != null) {
             taskDao.getTasksForDay(currentNode.dayId)
         } else {

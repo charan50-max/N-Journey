@@ -1,14 +1,38 @@
 package com.firmwarejourney.app.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.firmwarejourney.app.data.local.entity.DayStatus
 import com.firmwarejourney.app.data.local.entity.ModuleEntity
 import kotlinx.coroutines.flow.Flow
 
+data class ModuleSummaryRow(
+    @Embedded val module: ModuleEntity,
+    val completedDays: Int,
+    val completedTasks: Int,
+    val currentDayNumber: Int,
+    val isCompleted: Boolean
+)
+
 @Dao
 interface ModuleDao {
+
+    @Query(
+        """
+        SELECT m.*,
+               (SELECT COUNT(*) FROM module_days d WHERE d.moduleId = m.moduleId AND d.status = '${DayStatus.COMPLETED}') AS completedDays,
+               (SELECT COUNT(*) FROM module_tasks t WHERE t.moduleId = m.moduleId AND t.isCompleted = 1) AS completedTasks,
+               COALESCE(q.currentDayNumber, 1) AS currentDayNumber,
+               COALESCE(q.isCompleted, 0) AS isCompleted
+        FROM modules m
+        LEFT JOIN queue_state q ON q.moduleId = m.moduleId
+        ORDER BY m.isArchived ASC, m.isActive DESC, m.createdAt DESC
+        """
+    )
+    fun observeModuleSummaryRows(): Flow<List<ModuleSummaryRow>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertModule(module: ModuleEntity)

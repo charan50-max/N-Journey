@@ -13,7 +13,7 @@ import com.firmwarejourney.app.domain.model.ModuleSummary
 import com.firmwarejourney.app.domain.parser.ModuleIdGenerator
 import com.firmwarejourney.app.domain.parser.ParseResult
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 class FirmwareJourneyRepository(
@@ -34,21 +34,14 @@ class FirmwareJourneyRepository(
     fun observeAllModules(): Flow<List<ModuleEntity>> = moduleDao.observeAllModules()
 
     fun observeModuleSummaries(): Flow<List<ModuleSummary>> {
-        return combine(
-            moduleDao.observeAllModules(),
-            queueStateDao.observeAllQueueStates()
-        ) { modules, queueStates ->
-            val queueByModule = queueStates.associateBy { it.moduleId }
-            modules.map { module ->
-                val queue = queueByModule[module.moduleId]
-                val completedDays = dayDao.countCompletedDays(module.moduleId)
-                val completedTasks = taskDao.countCompletedTasks(module.moduleId)
+        return moduleDao.observeModuleSummaryRows().map { rows ->
+            rows.map { row ->
                 ModuleSummary(
-                    module = module,
-                    completedDays = completedDays,
-                    completedTasks = completedTasks,
-                    currentDayNumber = queue?.currentDayNumber ?: 1,
-                    isCompleted = queue?.isCompleted ?: false
+                    module = row.module,
+                    completedDays = row.completedDays,
+                    completedTasks = row.completedTasks,
+                    currentDayNumber = row.currentDayNumber,
+                    isCompleted = row.isCompleted
                 )
             }
         }

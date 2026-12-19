@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -30,13 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.firmwarejourney.app.BuildConfig
-import com.firmwarejourney.app.data.preferences.ThemeMode
 
 @Composable
 fun SettingsScreen(
-    themeMode: ThemeMode,
     activeModuleName: String?,
-    onThemeSelected: (ThemeMode) -> Unit,
     onExportBackupClick: () -> Unit,
     onRestoreBackupClick: () -> Unit,
     onResetActiveModule: (clearHistory: Boolean) -> Unit,
@@ -58,32 +54,6 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
-        }
-
-        // Theme
-        item {
-            SettingsCard(title = "Appearance") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = themeMode == mode,
-                            onClick = { onThemeSelected(mode) },
-                            label = {
-                                Text(
-                                    when (mode) {
-                                        ThemeMode.SYSTEM -> "System"
-                                        ThemeMode.LIGHT -> "Light"
-                                        ThemeMode.DARK -> "Dark"
-                                    }
-                                )
-                            }
-                        )
-                    }
-                }
-            }
         }
 
         // Local Backup & Restore
@@ -153,7 +123,7 @@ fun SettingsScreen(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "100% offline-first • No internet permission • Zero background battery drain • All data stays on your device.",
+                    text = "100% offline-first • No internet permission • Zero background battery drain • Follows system Light/Dark theme.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

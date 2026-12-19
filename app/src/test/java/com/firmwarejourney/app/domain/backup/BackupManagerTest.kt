@@ -116,4 +116,33 @@ class BackupManagerTest {
         // Existing module remains completely untouched
         assertEquals(module.moduleId, database.moduleDao().getActiveModule()?.moduleId)
     }
+
+    @Test
+    fun `path traversal moduleId in malicious backup JSON is rejected`() = runTest {
+        val maliciousJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAt": 1700000000000,
+              "themeMode": "SYSTEM",
+              "activeModuleId": "../../evil",
+              "modules": [{
+                "moduleId": "../../evil",
+                "name": "Evil",
+                "description": "",
+                "totalDays": 1,
+                "totalTasks": 1,
+                "createdAt": 1700000000000,
+                "isActive": true,
+                "isArchived": false
+              }],
+              "days": [],
+              "tasks": [],
+              "queueStates": [],
+              "completionEvents": []
+            }
+        """.trimIndent()
+
+        val result = backupManager.validateBackupJson(maliciousJson)
+        assertTrue("Expected Invalid for path traversal moduleId", result is BackupValidationResult.Invalid)
+    }
 }

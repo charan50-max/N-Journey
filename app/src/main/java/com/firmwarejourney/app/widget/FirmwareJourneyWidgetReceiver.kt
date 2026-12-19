@@ -16,6 +16,7 @@ import com.firmwarejourney.app.R
 import com.firmwarejourney.app.domain.model.ActiveModuleDashboard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -226,9 +227,9 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                updateAllWidgets(context)
+                runCatching { updateAllWidgets(context) }
             } finally {
                 pendingResult.finish()
             }
@@ -240,11 +241,13 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
         if (intent.action == ACTION_TOGGLE_TASK) {
             val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: return
             val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 try {
-                    val app = context.applicationContext as? FirmwareJourneyApp
-                    app?.container?.queueEngine?.toggleTaskCompletion(taskId)
-                    updateAllWidgets(context)
+                    runCatching {
+                        val app = context.applicationContext as? FirmwareJourneyApp
+                        app?.container?.queueEngine?.toggleTaskCompletion(taskId)
+                        updateAllWidgets(context)
+                    }
                 } finally {
                     pendingResult.finish()
                 }
@@ -252,11 +255,13 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
         } else if (intent.action == ACTION_ADVANCE_NODE) {
             val moduleId = intent.getStringExtra(EXTRA_MODULE_ID) ?: return
             val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 try {
-                    val app = context.applicationContext as? FirmwareJourneyApp
-                    app?.container?.queueEngine?.confirmAdvanceToNextNode(moduleId)
-                    updateAllWidgets(context)
+                    runCatching {
+                        val app = context.applicationContext as? FirmwareJourneyApp
+                        app?.container?.queueEngine?.confirmAdvanceToNextNode(moduleId)
+                        updateAllWidgets(context)
+                    }
                 } finally {
                     pendingResult.finish()
                 }

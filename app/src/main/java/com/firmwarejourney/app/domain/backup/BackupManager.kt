@@ -130,8 +130,8 @@ class BackupManager(
         }
 
         val moduleIds = payload.modules.map { it.moduleId }.toSet()
-        if (moduleIds.size != payload.modules.size || moduleIds.any { it.isBlank() }) {
-            return BackupValidationResult.Invalid("Backup contains duplicate or blank module IDs.")
+        if (moduleIds.size != payload.modules.size || moduleIds.any { !fileStorage.isSafeModuleId(it) }) {
+            return BackupValidationResult.Invalid("Backup contains duplicate or invalid module IDs.")
         }
 
         val dayIds = payload.days.map { it.dayId }.toSet()
@@ -261,6 +261,9 @@ class BackupManager(
                 database.completionEventDao().insertEvents(eventEntities)
             }
         }
+
+        // Remove any stale private .md files that no longer belong to restored modules
+        fileStorage.pruneOrphanedFiles(payload.modules.map { it.moduleId }.toSet())
 
         preferences?.setThemeMode(ThemeMode.fromString(payload.themeMode))
         preferences?.setActiveModuleId(payload.activeModuleId)

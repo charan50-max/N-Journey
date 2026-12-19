@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -34,8 +33,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.firmwarejourney.app.ui.activity.ActivityScreen
+import com.firmwarejourney.app.ui.components.ActivityLoadingSkeleton
+import com.firmwarejourney.app.ui.components.HomeLoadingSkeleton
 import com.firmwarejourney.app.ui.components.ImportErrorDialog
 import com.firmwarejourney.app.ui.components.ImportPreviewDialog
+import com.firmwarejourney.app.ui.components.ModulesLoadingSkeleton
 import com.firmwarejourney.app.ui.components.TemplateAndPromptDialog
 import com.firmwarejourney.app.ui.home.HomeScreen
 import com.firmwarejourney.app.ui.modules.ModulesScreen
@@ -58,17 +60,15 @@ private enum class TopLevelDestination(
 fun FirmwareJourneyRoot(
     viewModel: MainViewModel
 ) {
-    val context = LocalContext.current
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val dashboard by viewModel.activeDashboard.collectAsStateWithLifecycle()
-    val modules by viewModel.moduleSummaries.collectAsStateWithLifecycle()
-    val monthlyCalendars by viewModel.monthlyContributionCalendars.collectAsStateWithLifecycle()
+    val dashboardState by viewModel.activeDashboardState.collectAsStateWithLifecycle()
+    val modulesState by viewModel.moduleSummariesState.collectAsStateWithLifecycle()
+    val monthlyCalendarsState by viewModel.monthlyContributionCalendarsState.collectAsStateWithLifecycle()
     val firstLaunchDate by viewModel.firstLaunchDate.collectAsStateWithLifecycle()
     val completedDays by viewModel.completedDaysForActiveModule.collectAsStateWithLifecycle()
     val selectedCompletedDayTasks by viewModel.selectedCompletedDayTasks.collectAsStateWithLifecycle()
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val importDialogState by viewModel.importDialogState.collectAsStateWithLifecycle()
     val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
     val restoreDialogState by viewModel.restoreDialogState.collectAsStateWithLifecycle()
@@ -95,7 +95,7 @@ fun FirmwareJourneyRoot(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            viewModel.exportBackupToUri(context, uri)
+            viewModel.exportBackupToUri(uri)
         }
     }
 
@@ -153,43 +153,50 @@ fun FirmwareJourneyRoot(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(TopLevelDestination.HOME.route) {
-                HomeScreen(
-                    dashboard = dashboard,
-                    completedDays = completedDays,
-                    selectedCompletedDayTasks = selectedCompletedDayTasks,
-                    onToggleTask = viewModel::toggleTask,
-                    onProceedToNextNode = viewModel::requestAdvanceFromButton,
-                    onCreateModuleClick = launchMarkdownPicker,
-                    onOpenTemplateClick = { showTemplateDialog = true },
-                    onOpenCompletedDay = viewModel::openCompletedDayDetails,
-                    onCloseCompletedDay = viewModel::closeCompletedDayDetails
-                )
+                when (val state = dashboardState) {
+                    is UiLoadState.Loading -> HomeLoadingSkeleton()
+                    is UiLoadState.Ready -> HomeScreen(
+                        dashboard = state.data,
+                        completedDays = completedDays,
+                        selectedCompletedDayTasks = selectedCompletedDayTasks,
+                        onToggleTask = viewModel::toggleTask,
+                        onProceedToNextNode = viewModel::requestAdvanceFromButton,
+                        onCreateModuleClick = launchMarkdownPicker,
+                        onOpenTemplateClick = { showTemplateDialog = true },
+                        onOpenCompletedDay = viewModel::openCompletedDayDetails,
+                        onCloseCompletedDay = viewModel::closeCompletedDayDetails
+                    )
+                }
             }
 
             composable(TopLevelDestination.MODULES.route) {
-                ModulesScreen(
-                    modules = modules,
-                    onCreateModuleClick = launchMarkdownPicker,
-                    onOpenTemplateClick = { showTemplateDialog = true },
-                    onSwitchActive = viewModel::switchActiveModule,
-                    onToggleArchive = viewModel::setModuleArchived,
-                    onDeleteModule = viewModel::deleteModule
-                )
+                when (val state = modulesState) {
+                    is UiLoadState.Loading -> ModulesLoadingSkeleton()
+                    is UiLoadState.Ready -> ModulesScreen(
+                        modules = state.data,
+                        onCreateModuleClick = launchMarkdownPicker,
+                        onOpenTemplateClick = { showTemplateDialog = true },
+                        onSwitchActive = viewModel::switchActiveModule,
+                        onToggleArchive = viewModel::setModuleArchived,
+                        onDeleteModule = viewModel::deleteModule
+                    )
+                }
             }
 
             composable(TopLevelDestination.ACTIVITY.route) {
-                ActivityScreen(
-                    dashboard = dashboard,
-                    monthlyCalendars = monthlyCalendars,
-                    firstLaunchDate = firstLaunchDate
-                )
+                when (val calState = monthlyCalendarsState) {
+                    is UiLoadState.Loading -> ActivityLoadingSkeleton()
+                    is UiLoadState.Ready -> ActivityScreen(
+                        dashboard = (dashboardState as? UiLoadState.Ready)?.data,
+                        monthlyCalendars = calState.data,
+                        firstLaunchDate = firstLaunchDate
+                    )
+                }
             }
 
             composable(TopLevelDestination.SETTINGS.route) {
                 SettingsScreen(
-                    themeMode = themeMode,
-                    activeModuleName = dashboard?.module?.name,
-                    onThemeSelected = viewModel::setThemeMode,
+                    activeModuleName = (dashboardState as? UiLoadState.Ready)?.data?.module?.name,
                     onExportBackupClick = launchExportBackup,
                     onRestoreBackupClick = launchRestoreBackup,
                     onResetActiveModule = viewModel::resetActiveModule

@@ -5,10 +5,11 @@ import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Ensures all Firmware Journey home-screen widget instances refresh cleanly
+ * Ensures all J-map home-screen widget instances refresh cleanly
  * after device reboot or app update.
  */
 class BootCompletedReceiver : BroadcastReceiver() {
@@ -18,9 +19,9 @@ class BootCompletedReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 try {
-                    WidgetUpdater.refreshAllInstances(context)
+                    runCatching { WidgetUpdater.refreshAllInstances(context) }
                 } finally {
                     pendingResult.finish()
                 }

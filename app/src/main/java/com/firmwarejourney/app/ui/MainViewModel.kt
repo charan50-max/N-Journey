@@ -1,25 +1,21 @@
 package com.firmwarejourney.app.ui
 
-import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.firmwarejourney.app.data.local.entity.ModuleDayEntity
 import com.firmwarejourney.app.data.local.entity.ModuleTaskEntity
-import com.firmwarejourney.app.data.preferences.ThemeMode
 import com.firmwarejourney.app.di.AppContainer
 import com.firmwarejourney.app.domain.backup.BackupPreview
 import com.firmwarejourney.app.domain.backup.BackupValidationResult
 import com.firmwarejourney.app.domain.model.ActiveModuleDashboard
-import com.firmwarejourney.app.domain.model.ContributionCell
 import com.firmwarejourney.app.domain.model.ModuleSummary
 import com.firmwarejourney.app.domain.parser.ParseResult
 import com.firmwarejourney.app.domain.parser.ParseValidationError
 import com.firmwarejourney.app.domain.queue.AdvanceNodeResult
 import com.firmwarejourney.app.domain.queue.MonthlyContributionCalendar
 import com.firmwarejourney.app.domain.queue.TaskToggleResult
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,9 +27,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+
+sealed interface UiLoadState<out T> {
+    data object Loading : UiLoadState<Nothing>
+    data class Ready<T>(val data: T) : UiLoadState<T>
+}
 
 sealed interface ImportDialogState {
     data object Idle : ImportDialogState
@@ -52,26 +55,28 @@ class MainViewModel(
     private val container: AppContainer
 ) : ViewModel() {
 
-    val themeMode: StateFlow<ThemeMode> = container.preferences.themeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
-
-    val activeDashboard: StateFlow<ActiveModuleDashboard?> =
+    val activeDashboardState: StateFlow<UiLoadState<ActiveModuleDashboard?>> =
         container.queueEngine.observeActiveModuleDashboard()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            .map<ActiveModuleDashboard?, UiLoadState<ActiveModuleDashboard?>> { UiLoadState.Ready(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiLoadState.Loading)
 
-    val moduleSummaries: StateFlow<List<ModuleSummary>> =
+    val moduleSummariesState: StateFlow<UiLoadState<List<ModuleSummary>>> =
         container.repository.observeModuleSummaries()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .map<List<ModuleSummary>, UiLoadState<List<ModuleSummary>>> { UiLoadState.Ready(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiLoadState.Loading)
 
     val firstLaunchDate: StateFlow<LocalDate> = container.preferences.firstLaunchDate
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocalDate.now())
 
-    val monthlyContributionCalendars: StateFlow<List<MonthlyContributionCalendar>> =
+    val monthlyContributionCalendarsState: StateFlow<UiLoadState<List<MonthlyContributionCalendar>>> =
         container.preferences.firstLaunchDate
             .flatMapLatest { startDate ->
                 container.contributionGraphCalculator.observeMonthlyCalendars(startDate)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .map<List<MonthlyContributionCalendar>, UiLoadState<List<MonthlyContributionCalendar>>> {
+                UiLoadState.Ready(it)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiLoadState.Loading)
 
     init {
         viewModelScope.launch {
@@ -106,14 +111,12 @@ class MainViewModel(
     private val _advancePromptState = MutableStateFlow<TaskToggleResult.ReadyToAdvance?>(null)
     val advancePromptState: StateFlow<TaskToggleResult.ReadyToAdvance?> = _advancePromptState.asStateFlow()
 
-    fun exportBackupToUri(context: Context, uri: Uri) {
+    fun exportBackupToUri(uri: Uri) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     val backupJson = container.backupManager.createBackupJson()
-                    context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
-                        it.write(backupJson)
-                    } ?: error("Unable to open destination file for writing.")
+                    container.fileStorage.writeTextToUri(uri, backupJson)
                 }
                 _snackbarMessages.tryEmit("Local progress backup exported.")
             } catch (e: Exception) {
@@ -237,7 +240,7 @@ class MainViewModel(
     }
 
     fun requestAdvanceFromButton() {
-        val dashboard = activeDashboard.value ?: return
+        val dashboard = (activeDashboardState.value as? UiLoadState.Ready)?.data ?: return
         if (dashboard.dailyProgress.totalTasks > 0 &&
             dashboard.dailyProgress.completedTasks == dashboard.dailyProgress.totalTasks &&
             !dashboard.overallProgress.isModuleCompleted
@@ -304,19 +307,13 @@ class MainViewModel(
     }
 
     fun resetActiveModule(clearContributionHistory: Boolean = false) {
-        val active = activeDashboard.value?.module ?: return
+        val active = (activeDashboardState.value as? UiLoadState.Ready)?.data?.module ?: return
         viewModelScope.launch {
             container.queueEngine.resetModuleProgress(
                 moduleId = active.moduleId,
                 clearContributionHistory = clearContributionHistory
             )
             _snackbarMessages.tryEmit("Reset \"${active.name}\" back to Node 1.")
-        }
-    }
-
-    fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch {
-            container.preferences.setThemeMode(mode)
         }
     }
 

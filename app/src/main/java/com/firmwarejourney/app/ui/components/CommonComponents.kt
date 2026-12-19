@@ -31,8 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -307,7 +308,11 @@ fun TemplateAndPromptDialog(
     onDismiss: () -> Unit,
     onCopied: (String) -> Unit
 ) {
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val copyToClipboard = { label: String, text: String ->
+        val cm = context.getSystemService(ClipboardManager::class.java)
+        cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -334,7 +339,7 @@ fun TemplateAndPromptDialog(
                 ) {
                     Button(
                         onClick = {
-                            clipboard.setText(AnnotatedString(ModuleTemplates.AI_AGENT_PROMPT))
+                            copyToClipboard("J-map AI Prompt", ModuleTemplates.AI_AGENT_PROMPT)
                             onCopied("AI Prompt copied to clipboard.")
                         },
                         modifier = Modifier.weight(1f)
@@ -343,7 +348,7 @@ fun TemplateAndPromptDialog(
                     }
                     Button(
                         onClick = {
-                            clipboard.setText(AnnotatedString(ModuleTemplates.PRESCRIBED_MD_TEMPLATE))
+                            copyToClipboard("J-map .md Template", ModuleTemplates.PRESCRIBED_MD_TEMPLATE)
                             onCopied(".md Template copied to clipboard.")
                         },
                         modifier = Modifier.weight(1f)
