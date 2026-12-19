@@ -1,5 +1,6 @@
 package com.firmwarejourney.app.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,6 +9,8 @@ import com.firmwarejourney.app.data.local.entity.ModuleDayEntity
 import com.firmwarejourney.app.data.local.entity.ModuleTaskEntity
 import com.firmwarejourney.app.data.preferences.ThemeMode
 import com.firmwarejourney.app.di.AppContainer
+import com.firmwarejourney.app.domain.backup.BackupPreview
+import com.firmwarejourney.app.domain.backup.BackupValidationResult
 import com.firmwarejourney.app.domain.model.ActiveModuleDashboard
 import com.firmwarejourney.app.domain.model.ContributionCell
 import com.firmwarejourney.app.domain.model.ModuleSummary
@@ -33,6 +36,12 @@ sealed interface ImportDialogState {
     data object Idle : ImportDialogState
     data class Preview(val parsed: ParseResult.Success) : ImportDialogState
     data class Error(val errors: List<ParseValidationError>) : ImportDialogState
+}
+
+sealed interface RestoreBackupDialogState {
+    data object Idle : RestoreBackupDialogState
+    data class Confirm(val preview: BackupPreview) : RestoreBackupDialogState
+    data class Error(val message: String) : RestoreBackupDialogState
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -75,6 +84,63 @@ class MainViewModel(
     private val _selectedCompletedDayTasks = MutableStateFlow<Pair<ModuleDayEntity, List<ModuleTaskEntity>>?>(null)
     val selectedCompletedDayTasks: StateFlow<Pair<ModuleDayEntity, List<ModuleTaskEntity>>?> =
         _selectedCompletedDayTasks.asStateFlow()
+
+    private val _restoreDialogState = MutableStateFlow<RestoreBackupDialogState>(RestoreBackupDialogState.Idle)
+    val restoreDialogState: StateFlow<RestoreBackupDialogState> = _restoreDialogState.asStateFlow()
+
+    fun exportBackupToUri(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val backupJson = container.backupManager.createBackupJson()
+                    context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                        it.write(backupJson)
+                    } ?: error("Unable to open destination file for writing.")
+                }
+                _snackbarMessages.tryEmit("Local progress backup exported.")
+            } catch (e: Exception) {
+                _snackbarMessages.tryEmit("Backup export failed: ${e.message ?: "Unknown error"}")
+            }
+        }
+    }
+
+    fun inspectBackupUriForRestore(uri: Uri) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val rawJson = container.fileStorage.readTextFromUri(uri)
+                    container.backupManager.validateBackupJson(rawJson)
+                } catch (e: Exception) {
+                    BackupValidationResult.Invalid("Could not read backup file: ${e.message ?: "Unknown error"}")
+                }
+            }
+            _restoreDialogState.value = when (result) {
+                is BackupValidationResult.Valid -> RestoreBackupDialogState.Confirm(result.preview)
+                is BackupValidationResult.Invalid -> RestoreBackupDialogState.Error(result.message)
+            }
+        }
+    }
+
+    fun confirmRestoreBackup() {
+        val current = _restoreDialogState.value as? RestoreBackupDialogState.Confirm ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    container.backupManager.restoreBackup(current.preview.payload)
+                }
+                _restoreDialogState.value = RestoreBackupDialogState.Idle
+                _snackbarMessages.tryEmit("Progress backup restored (${current.preview.moduleCount} module(s)).")
+            } catch (e: Exception) {
+                _restoreDialogState.value = RestoreBackupDialogState.Error(
+                    "Restore failed; existing local data was preserved. (${e.message ?: "Unknown error"})"
+                )
+            }
+        }
+    }
+
+    fun dismissRestoreDialog() {
+        _restoreDialogState.value = RestoreBackupDialogState.Idle
+    }
 
     fun handlePickedMarkdownUri(uri: Uri) {
         viewModelScope.launch {

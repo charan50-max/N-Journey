@@ -5,6 +5,7 @@ import com.firmwarejourney.app.data.local.FirmwareJourneyDatabase
 import com.firmwarejourney.app.data.preferences.AppPreferences
 import com.firmwarejourney.app.data.repository.FirmwareJourneyRepository
 import com.firmwarejourney.app.data.storage.MarkdownFileStorage
+import com.firmwarejourney.app.domain.backup.BackupManager
 import com.firmwarejourney.app.domain.parser.MarkdownModuleParser
 import com.firmwarejourney.app.domain.queue.ContributionGraphCalculator
 import com.firmwarejourney.app.domain.queue.QueueEngine
@@ -53,6 +54,17 @@ class AppContainer(context: Context) {
     val contributionGraphCalculator: ContributionGraphCalculator by lazy {
         ContributionGraphCalculator(
             completionEventDao = database.completionEventDao()
+        )
+    }
+
+    val backupManager: BackupManager by lazy {
+        BackupManager(
+            database = database,
+            fileStorage = fileStorage,
+            preferences = preferences,
+            widgetRefreshCallback = WidgetRefreshCallback {
+                widgetRefreshCallback.refreshAllWidgets()
+            }
         )
     }
 }

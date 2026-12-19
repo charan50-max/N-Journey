@@ -8,6 +8,8 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -15,12 +17,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -33,6 +37,8 @@ import com.firmwarejourney.app.ui.components.ImportPreviewDialog
 import com.firmwarejourney.app.ui.home.HomeScreen
 import com.firmwarejourney.app.ui.modules.ModulesScreen
 import com.firmwarejourney.app.ui.settings.SettingsScreen
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 private enum class TopLevelDestination(
     val route: String,
@@ -47,10 +53,9 @@ private enum class TopLevelDestination(
 
 @Composable
 fun FirmwareJourneyRoot(
-    viewModel: MainViewModel,
-    onExportBackupClick: () -> Unit = { viewModel.emitMessage("Backup export will be enabled in Phase 7.") },
-    onRestoreBackupClick: () -> Unit = { viewModel.emitMessage("Backup restore will be enabled in Phase 7.") }
+    viewModel: MainViewModel
 ) {
+    val context = LocalContext.current
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -62,6 +67,7 @@ fun FirmwareJourneyRoot(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val importDialogState by viewModel.importDialogState.collectAsStateWithLifecycle()
     val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
+    val restoreDialogState by viewModel.restoreDialogState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collect { msg ->
@@ -69,7 +75,7 @@ fun FirmwareJourneyRoot(
         }
     }
 
-    // SAF picker for .md files (strict .md extension check enforced in MarkdownFileValidator)
+    // SAF picker for .md module creation (strict .md extension enforced in MarkdownFileValidator)
     val markdownPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -78,8 +84,35 @@ fun FirmwareJourneyRoot(
         }
     }
 
+    // SAF saver for local JSON progress backup (strictly under Settings, not module creation)
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackupToUri(context, uri)
+        }
+    }
+
+    // SAF picker for restoring local JSON progress backup
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.inspectBackupUriForRestore(uri)
+        }
+    }
+
     val launchMarkdownPicker = {
         markdownPickerLauncher.launch(arrayOf("*/*"))
+    }
+
+    val launchExportBackup = {
+        val dateStamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
+        exportBackupLauncher.launch("firmware_journey_backup_$dateStamp.json")
+    }
+
+    val launchRestoreBackup = {
+        restoreBackupLauncher.launch(arrayOf("application/json", "*/*"))
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -147,8 +180,8 @@ fun FirmwareJourneyRoot(
                     themeMode = themeMode,
                     activeModuleName = dashboard?.module?.name,
                     onThemeSelected = viewModel::setThemeMode,
-                    onExportBackupClick = onExportBackupClick,
-                    onRestoreBackupClick = onRestoreBackupClick,
+                    onExportBackupClick = launchExportBackup,
+                    onRestoreBackupClick = launchRestoreBackup,
                     onResetActiveModule = viewModel::resetActiveModule
                 )
             }
@@ -169,6 +202,48 @@ fun FirmwareJourneyRoot(
             ImportErrorDialog(
                 errors = state.errors,
                 onDismiss = viewModel::dismissImportDialog
+            )
+        }
+    }
+
+    when (val state = restoreDialogState) {
+        is RestoreBackupDialogState.Idle -> Unit
+        is RestoreBackupDialogState.Confirm -> {
+            val preview = state.preview
+            AlertDialog(
+                onDismissRequest = viewModel::dismissRestoreDialog,
+                title = { Text("Restore Local Backup?") },
+                text = {
+                    Text(
+                        "Backup validated:\n" +
+                            "• ${preview.moduleCount} module(s)\n" +
+                            "• ${preview.taskCount} task(s)\n" +
+                            "• ${preview.completionEventCount} activity event(s)\n\n" +
+                            "Restoring will replace your current local progress."
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = viewModel::confirmRestoreBackup) {
+                        Text("Restore")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissRestoreDialog) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+        is RestoreBackupDialogState.Error -> {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissRestoreDialog,
+                title = { Text("Backup Restore Failed") },
+                text = { Text(state.message) },
+                confirmButton = {
+                    Button(onClick = viewModel::dismissRestoreDialog) {
+                        Text("OK")
+                    }
+                }
             )
         }
     }
