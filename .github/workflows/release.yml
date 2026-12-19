@@ -36,6 +36,11 @@ jobs:
       - name: Run all unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
+      - name: Prepare stable latest APK alias
+        run: |
+          APK=$(ls releases/*-release.apk | head -n 1)
+          cp "$APK" releases/N-Journey-latest.apk
+
       - name: Publish GitHub Release with Signed APK
         uses: softprops/action-gh-release@v2
         with:

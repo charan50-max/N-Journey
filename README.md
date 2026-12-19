@@ -6,12 +6,15 @@ Import any complete self-paced learning roadmap from a single local Markdown (`.
 
 ---
 
-## Download & Install (Direct from GitHub)
+## Download & Install (1-Tap)
 
-1. Download the latest signed APK from **[GitHub Releases](https://github.com/charan50-max/F-journey/releases)** or directly from [`releases/N-Journey-v1.0.0-release.apk`](releases/N-Journey-v1.0.0-release.apk).
-2. Open the downloaded `.apk` on your Android phone (Android 8.0 / API 26+).
-3. If prompted, allow **Install unknown apps** for your browser or file manager, then tap **Install**.
-4. When a newer version is published on GitHub Releases, N-Journey automatically displays a quiet **Update available** banner at the bottom of the app whenever you are online.
+- **Official Download Page**: **[https://charan50-max.github.io/F-journey/](https://charan50-max.github.io/F-journey/)**
+- **Direct 1-Tap APK Download**: **[Download N-Journey-latest.apk (1.3 MB)](https://github.com/charan50-max/F-journey/releases/latest/download/N-Journey-latest.apk)**
+- **All GitHub Releases**: **[GitHub Releases](https://github.com/charan50-max/F-journey/releases)** (or [`releases/N-Journey-v1.0.0-release.apk`](releases/N-Journey-v1.0.0-release.apk))
+
+1. Tap the download link on your Android phone (Android 8.0 / API 26+).
+2. Open the downloaded `.apk`. If prompted, allow **Install unknown apps** for your browser or file manager, then tap **Install**.
+3. When a newer version is published on GitHub Releases, N-Journey automatically displays a quiet **Update available** banner at the bottom of the app whenever you are online.
 
 ---
 

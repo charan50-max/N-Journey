@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>N-Journey — Offline Markdown Learning Roadmap &amp; Widget for Android</title>
+  <meta name="description" content="Turn any Markdown (.md) learning roadmap into a calm, self-paced Android task queue with a live 4x2 home-screen widget and monthly activity calendar. 100% offline." />
+  <meta name="theme-color" content="#0B0D12" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: #d1fae5;
+      --accent-text: #065f46;
+      --widget-bg: #0a0b0e;
+      --widget-text: #f2f2f7;
+      --widget-muted: #8e8e93;
+      --widget-track: #1c1c1e;
+      --shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #08090c;
+        --surface: #111319;
+        --surface-soft: #191d26;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #232836;
+        --accent: #10b981;
+        --accent-hover: #34d399;
+        --accent-soft: #064e3b;
+        --accent-text: #a7f3d0;
+        --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+
+    /* Top bar */
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 48px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 56px;
+    }
+
+    .app-icon-wrap {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 22px;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.1rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+
+    .hero p {
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 15px 28px;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px -10px rgba(16, 185, 129, 0.55);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.96rem;
+      padding: 15px 22px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      transition: border-color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Interactive Widget Demo */
+    .demo-section {
+      margin: 0 auto 60px;
+      max-width: 440px;
+    }
+
+    .demo-caption {
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .widget-card {
+      background: var(--widget-bg);
+      color: var(--widget-text);
+      border-radius: 26px;
+      padding: 18px 20px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid #1f222b;
+      user-select: none;
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .widget-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: #ffffff;
+    }
+
+    .widget-node {
+      font-size: 0.8rem;
+      color: var(--widget-muted);
+      font-weight: 500;
+    }
+
+    .widget-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .widget-track {
+      flex: 1;
+      height: 4px;
+      background: var(--widget-track);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .widget-fill {
+      height: 100%;
+      width: 50%;
+      background: #22c55e;
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    .widget-count {
+      font-size: 0.76rem;
+      color: #636366;
+      min-width: 24px;
+      text-align: right;
+    }
+
+    .widget-divider {
+      height: 1px;
+      background: #1c1c1e;
+      margin-bottom: 8px;
+    }
+
+    .widget-task {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: opacity 0.2s;
+    }
+
+    .widget-task.done span {
+      color: #636366;
+      text-decoration: line-through;
+    }
+
+    .circle-check {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.8px solid #636366;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+
+    .widget-task.done .circle-check {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+
+    .widget-footer {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: #636366;
+    }
+
+    .widget-proceed {
+      display: none;
+      margin-top: 10px;
+      width: 100%;
+      background: #162920;
+      color: #4ade80;
+      border: none;
+      border-radius: 12px;
+      padding: 8px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .widget-proceed.visible { display: block; }
+
+    /* Features */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 56px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    /* Install Steps */
+    .section-title {
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 56px;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .step h4 { font-size: 0.98rem; margin-bottom: 6px; }
+    .step p { font-size: 0.88rem; color: var(--muted); }
+
+    /* AI Prompt box */
+    .prompt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 48px;
+    }
+
+    .prompt-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .copy-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    pre {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="#">
+        <svg width="32" height="32" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" style="border-radius:9px;">
+          <rect width="108" height="108" fill="#11141C"/>
+          <rect x="22" y="26" width="48" height="48" rx="5" fill="#10B981"/>
+          <rect x="29" y="32" width="48" height="47" rx="5" fill="#F97316"/>
+          <path d="M41,37h39c2.2,0 4,1.8 4,4v25c0,10.5 -8.5,19 -19,19H41c-2.2,0 -4,-1.8 -4,-4V41C37,38.8 38.8,37 41,37z" fill="#FDE047"/>
+          <path d="M65,85c10.5,0 19,-8.5 19,-19H71c-3.3,0 -6,2.7 -6,6V85z" fill="#EAB308"/>
+          <rect x="51" y="43" width="27" height="4" rx="2" fill="#059669"/>
+          <rect x="51" y="52" width="25" height="4" rx="2" fill="#059669"/>
+          <rect x="51" y="61" width="22" height="4" rx="2" fill="#1E293B"/>
+          <rect x="51" y="70" width="15" height="4" rx="2" fill="#1E293B"/>
+        </svg>
+        N-Journey
+      </a>
+      <a class="nav-link" href="https://github.com/charan50-max/F-journey" target="_blank" rel="noopener">GitHub Repo</a>
+    </nav>
+
+    <section class="hero">
+      <div class="app-icon-wrap">
+        <svg width="96" height="96" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+          <rect width="108" height="108" fill="#11141C"/>
+          <circle cx="54" cy="54" r="40" fill="#19202D"/>
+          <rect x="22" y="26" width="48" height="48" rx="5" fill="#10B981"/>
+          <rect x="29" y="32" width="48" height="47" rx="5" fill="#F97316"/>
+          <path d="M41,37h39c2.2,0 4,1.8 4,4v25c0,10.5 -8.5,19 -19,19H41c-2.2,0 -4,-1.8 -4,-4V41C37,38.8 38.8,37 41,37z" fill="#FDE047"/>
+          <path d="M65,85c10.5,0 19,-8.5 19,-19H71c-3.3,0 -6,2.7 -6,6V85z" fill="#EAB308"/>
+          <circle cx="47.5" cy="44.5" r="2.5" fill="#047857"/>
+          <rect x="51" y="43" width="27" height="4" rx="2" fill="#059669"/>
+          <circle cx="47.5" cy="53.5" r="2.5" fill="#047857"/>
+          <rect x="51" y="52" width="25" height="4" rx="2" fill="#059669"/>
+          <circle cx="47.5" cy="62.5" r="2.5" fill="#1E293B"/>
+          <rect x="51" y="61" width="22" height="4" rx="2" fill="#1E293B"/>
+          <circle cx="47.5" cy="71.5" r="2.5" fill="#1E293B"/>
+          <rect x="51" y="70" width="15" height="4" rx="2" fill="#1E293B"/>
+        </svg>
+      </div>
+
+      <div class="version-pill">v1.0.0 • Free &amp; Open Source for Android</div>
+      <h1>Your Markdown roadmap, one Node at a time.</h1>
+      <p>
+        Import any <code>.md</code> learning roadmap once. N-Journey turns it into a calm, self-paced task queue with an interactive 4×2 home-screen widget and activity calendar.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn-primary" href="https://github.com/charan50-max/F-journey/releases/latest/download/N-Journey-latest.apk">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download APK (1.3 MB)
+        </a>
+        <a class="btn-secondary" href="https://github.com/charan50-max/F-journey/releases" target="_blank" rel="noopener">
+          All Releases
+        </a>
+      </div>
+
+      <div class="trust-row">
+        <span>✓ 100% Offline Core</span>
+        <span>✓ 0% Idle Battery Drain</span>
+        <span>✓ No Account or Ads</span>
+        <span>✓ Android 8.0+ (Samsung, Redmi, Vivo, Oppo, Nothing)</span>
+      </div>
+    </section>
+
+    <!-- Interactive Widget Preview -->
+    <section class="demo-section">
+      <div class="demo-caption">Try the 4×2 Widget Right Here</div>
+      <div class="widget-card" id="demoWidget">
+        <div class="widget-header">
+          <div class="widget-title">Embedded Firmware Starter</div>
+          <div class="widget-node" id="demoNodeLabel">Node 1/5</div>
+        </div>
+        <div class="widget-progress-row">
+          <div class="widget-track"><div class="widget-fill" id="demoFill"></div></div>
+          <div class="widget-count" id="demoCount">2/4</div>
+        </div>
+        <div class="widget-divider"></div>
+        <div id="demoTasks"></div>
+        <button class="widget-proceed" id="demoProceed">Proceed to Node 2 →</button>
+        <div class="widget-footer" id="demoFooter">
+          <span id="demoOverallText">10.5% overall • 2/19</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="grid">
+      <div class="card">
+        <h3>One `.md` File, Zero Manual Entry</h3>
+        <p>Import a 5-node or 365-node Markdown roadmap directly from your phone. Strict validation guarantees clean Nodes with up to 4 tasks each.</p>
+      </div>
+      <div class="card">
+        <h3>Accidental-Tap Protection</h3>
+        <p>Checking the 4th task keeps you on the current Node so an accidental tap can be undone in 1 tap—advance only when you tap <strong>Proceed</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>Zero-Battery 4×2 Widget</h3>
+        <p>Pure native Android widget that follows your phone's System Light &amp; Dark theme with zero background polling or battery drain.</p>
+      </div>
+      <div class="card">
+        <h3>Monthly Activity Calendar</h3>
+        <p>Flo-style monthly calendar with GitHub green intensity squares starting from your first install date, plus local JSON backup &amp; restore.</p>
+      </div>
+    </section>
+
+    <!-- 3-Step Install -->
+    <h2 class="section-title">Install in 30 Seconds</h2>
+    <section class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4>Download the APK</h4>
+        <p>Tap <strong>Download APK (1.3 MB)</strong> above on your Android phone.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4>Tap to Install</h4>
+        <p>Open the downloaded file. If prompted, allow <em>Install unknown apps</em> for your browser.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4>Import &amp; Pin Widget</h4>
+        <p>Import a <code>.md</code> roadmap (or generate one below) and add the 4×2 <strong>N-Journey</strong> widget to your home screen.</p>
+      </div>
+    </section>
+
+    <!-- Built-in AI Prompt Copier -->
+    <section class="prompt-card">
+      <div class="prompt-header">
+        <div>
+          <h3>Generate Any Roadmap with AI</h3>
+          <p style="font-size:0.9rem;color:var(--muted);">Copy this prompt into Gemini, ChatGPT, or Claude to create a ready-to-import <code>.md</code> file.</p>
+        </div>
+        <button class="copy-btn" id="copyPromptBtn">Copy AI Prompt</button>
+      </div>
+      <pre id="aiPromptText">You are an expert curriculum designer. Generate a complete, self-paced, strictly formatted Markdown (.md) learning roadmap compatible with the N-Journey Android app.
+
+TOPIC: [Replace with your topic, e.g., Embedded Firmware &amp; IoT Engineering]
+SKILL LEVEL: [Replace, e.g., Beginner to Intermediate]
+TOTAL NODES: [Replace, e.g., 30 or 365]
+
+STRICT FORMATTING RULES:
+1. Output ONLY raw Markdown. Save as a .md file.
+2. Line 1 MUST be: # Module: &lt;Module Title&gt;
+3. Follow with:
+   &gt; Description: &lt;1-2 sentence description&gt;
+   &gt; Total Nodes: &lt;exact integer&gt;
+4. Number every node sequentially starting at Node 1 with NO gaps:
+   ## Node 1 — &lt;Topic Title&gt;
+5. Under each node, include 1 to 4 (MAXIMUM 4) unchecked tasks:
+   - [ ] &lt;Actionable task description&gt;
+6. Do NOT include time estimates ("25 min", etc.) — keep it self-paced.</pre>
+    </section>
+
+    <footer>
+      Built with Kotlin, Jetpack Compose &amp; Room •
+      <a href="https://github.com/charan50-max/F-journey" target="_blank" rel="noopener">Source Code</a> •
+      <a href="https://github.com/charan50-max/F-journey/blob/main/sample_embedded_module.md" target="_blank" rel="noopener">Sample Roadmap (.md)</a>
+    </footer>
+  </div>
+
+  <script>
+    const nodes = [
+      {
+        label: "Node 1/5",
+        tasks: [
+          { text: "Understand variables & fixed-width types", done: true },
+          { text: "Study bitwise operators and expressions", done: true },
+          { text: "Write three beginner C programs", done: false },
+          { text: "Solve five practice exercises", done: false }
+        ]
+      },
+      {
+        label: "Node 2/5",
+        tasks: [
+          { text: "Review pointer declaration & dereferencing", done: false },
+          { text: "Study stack vs heap vs static memory", done: false },
+          { text: "Practice volatile and const qualifiers", done: false },
+          { text: "Inspect struct alignment and padding", done: false }
+        ]
+      }
+    ];
+    let currentIdx = 0;
+
+    function renderWidget() {
+      const node = nodes[currentIdx];
+      const doneCount = node.tasks.filter(t => t.done).length;
+      const totalPrior = currentIdx * 4;
+      const totalDone = totalPrior + doneCount;
+      const pct = ((totalDone / 19) * 100).toFixed(1);
+
+      document.getElementById("demoNodeLabel").textContent = node.label;
+      document.getElementById("demoFill").style.width = `${(doneCount / node.tasks.length) * 100}%`;
+      document.getElementById("demoCount").textContent = `${doneCount}/${node.tasks.length}`;
+      document.getElementById("demoOverallText").textContent = `${pct}% overall • ${totalDone}/19`;
+
+      const list = document.getElementById("demoTasks");
+      list.innerHTML = "";
+      node.tasks.forEach((task, i) => {
+        const row = document.createElement("div");
+        row.className = "widget-task" + (task.done ? " done" : "");
+        row.innerHTML = `
+          <span class="circle-check">${task.done ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span>
+          <span>${task.text}</span>
+        `;
+        row.onclick = () => {
+          task.done = !task.done;
+          renderWidget();
+        };
+        list.appendChild(row);
+      });
+
+      const proceedBtn = document.getElementById("demoProceed");
+      const footer = document.getElementById("demoFooter");
+      if (doneCount === node.tasks.length) {
+        proceedBtn.textContent = currentIdx === 0 ? "Proceed to Node 2 →" : "Restart Demo ↺";
+        proceedBtn.classList.add("visible");
+        footer.style.display = "none";
+      } else {
+        proceedBtn.classList.remove("visible");
+        footer.style.display = "flex";
+      }
+    }
+
+    document.getElementById("demoProceed").onclick = () => {
+      if (currentIdx === 0) {
+        currentIdx = 1;
+      } else {
+        currentIdx = 0;
+        nodes[0].tasks.forEach((t, i) => t.done = i < 2);
+        nodes[1].tasks.forEach(t => t.done = false);
+      }
+      renderWidget();
+    };
+
+    document.getElementById("copyPromptBtn").onclick = () => {
+      navigator.clipboard.writeText(document.getElementById("aiPromptText").textContent);
+      const btn = document.getElementById("copyPromptBtn");
+      btn.textContent = "Copied ✓";
+      setTimeout(() => btn.textContent = "Copy AI Prompt", 2000);
+    };
+
+    renderWidget();
+  </script>
+</body>
+</html>
