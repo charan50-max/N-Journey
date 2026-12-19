@@ -1,0 +1,63 @@
+package com.firmwarejourney.app.data.preferences
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK;
+
+    companion object {
+        fun fromString(value: String?): ThemeMode {
+            return entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: SYSTEM
+        }
+    }
+}
+
+private val Context.firmwareJourneyDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "firmware_journey_prefs"
+)
+
+class AppPreferences(private val context: Context) {
+
+    private object Keys {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACTIVE_MODULE_ID = stringPreferencesKey("active_module_id")
+    }
+
+    val themeMode: Flow<ThemeMode> = context.firmwareJourneyDataStore.data.map { prefs ->
+        ThemeMode.fromString(prefs[Keys.THEME_MODE])
+    }
+
+    val activeModuleId: Flow<String?> = context.firmwareJourneyDataStore.data.map { prefs ->
+        prefs[Keys.ACTIVE_MODULE_ID]
+    }
+
+    suspend fun getThemeModeSnapshot(): ThemeMode = themeMode.first()
+
+    suspend fun getActiveModuleIdSnapshot(): String? = activeModuleId.first()
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.firmwareJourneyDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun setActiveModuleId(moduleId: String?) {
+        context.firmwareJourneyDataStore.edit { prefs ->
+            if (moduleId == null) {
+                prefs.remove(Keys.ACTIVE_MODULE_ID)
+            } else {
+                prefs[Keys.ACTIVE_MODULE_ID] = moduleId
+            }
+        }
+    }
+}
