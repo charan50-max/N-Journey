@@ -17,6 +17,11 @@ class FirmwareJourneyUiTest {
 
     @Test
     fun appLaunchesAndNavigatesAllFourTabsOffline() {
+        // Dismiss first-launch onboarding walkthrough if visible
+        runCatching {
+            composeRule.onNodeWithText("Skip").performClick()
+        }
+
         // Default Home / Welcome tab
         composeRule.onNodeWithText("Home").assertIsDisplayed()
 

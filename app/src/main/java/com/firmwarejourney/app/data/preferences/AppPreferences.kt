@@ -3,6 +3,7 @@ package com.firmwarejourney.app.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -33,6 +34,7 @@ class AppPreferences(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACTIVE_MODULE_ID = stringPreferencesKey("active_module_id")
         val FIRST_LAUNCH_DATE = stringPreferencesKey("first_launch_date")
+        val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
     }
 
     val themeMode: Flow<ThemeMode> = context.firmwareJourneyDataStore.data.map { prefs ->
@@ -46,6 +48,16 @@ class AppPreferences(private val context: Context) {
     val firstLaunchDate: Flow<LocalDate> = context.firmwareJourneyDataStore.data.map { prefs ->
         prefs[Keys.FIRST_LAUNCH_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             ?: LocalDate.now()
+    }
+
+    val hasCompletedOnboarding: Flow<Boolean> = context.firmwareJourneyDataStore.data.map { prefs ->
+        prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.firmwareJourneyDataStore.edit { prefs ->
+            prefs[Keys.HAS_COMPLETED_ONBOARDING] = completed
+        }
     }
 
     suspend fun ensureFirstLaunchDateRecorded(today: LocalDate = LocalDate.now()) {

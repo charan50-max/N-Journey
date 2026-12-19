@@ -57,6 +57,7 @@ import com.firmwarejourney.app.ui.components.ModulesLoadingSkeleton
 import com.firmwarejourney.app.ui.components.TemplateAndPromptDialog
 import com.firmwarejourney.app.ui.home.HomeScreen
 import com.firmwarejourney.app.ui.modules.ModulesScreen
+import com.firmwarejourney.app.ui.onboarding.OnboardingWalkthrough
 import com.firmwarejourney.app.ui.settings.SettingsScreen
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -90,8 +91,15 @@ fun FirmwareJourneyRoot(
     val restoreDialogState by viewModel.restoreDialogState.collectAsStateWithLifecycle()
     val advancePromptState by viewModel.advancePromptState.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+    val onboardingState by viewModel.onboardingCompletedState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showTemplateDialog by remember { mutableStateOf(false) }
+
+    // Show interactive onboarding walkthrough on first launch (or when replayed from Settings)
+    if (onboardingState is UiLoadState.Ready && !(onboardingState as UiLoadState.Ready<Boolean>).data) {
+        OnboardingWalkthrough(onFinish = viewModel::completeOnboarding)
+        return
+    }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collect { msg ->
@@ -268,7 +276,8 @@ fun FirmwareJourneyRoot(
                     activeModuleName = (dashboardState as? UiLoadState.Ready)?.data?.module?.name,
                     onExportBackupClick = launchExportBackup,
                     onRestoreBackupClick = launchRestoreBackup,
-                    onResetActiveModule = viewModel::resetActiveModule
+                    onResetActiveModule = viewModel::resetActiveModule,
+                    onReplayWalkthroughClick = viewModel::replayOnboarding
                 )
             }
         }

@@ -36,6 +36,7 @@ fun SettingsScreen(
     onExportBackupClick: () -> Unit,
     onRestoreBackupClick: () -> Unit,
     onResetActiveModule: (clearHistory: Boolean) -> Unit,
+    onReplayWalkthroughClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -127,6 +128,13 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                OutlinedButton(
+                    onClick = onReplayWalkthroughClick,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Replay App Walkthrough")
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
         }

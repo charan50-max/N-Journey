@@ -70,6 +70,11 @@ class MainViewModel(
     val firstLaunchDate: StateFlow<LocalDate> = container.preferences.firstLaunchDate
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocalDate.now())
 
+    val onboardingCompletedState: StateFlow<UiLoadState<Boolean>> =
+        container.preferences.hasCompletedOnboarding
+            .map<Boolean, UiLoadState<Boolean>> { UiLoadState.Ready(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiLoadState.Loading)
+
     val monthlyContributionCalendarsState: StateFlow<UiLoadState<List<MonthlyContributionCalendar>>> =
         container.preferences.firstLaunchDate
             .flatMapLatest { startDate ->
@@ -99,6 +104,18 @@ class MainViewModel(
 
     fun dismissUpdateBanner() {
         _availableUpdate.value = null
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            container.preferences.setOnboardingCompleted(true)
+        }
+    }
+
+    fun replayOnboarding() {
+        viewModelScope.launch {
+            container.preferences.setOnboardingCompleted(false)
+        }
     }
 
     val completedDaysForActiveModule: StateFlow<List<ModuleDayEntity>> =
