@@ -38,6 +38,19 @@ interface CompletionEventDao {
     @Query("SELECT * FROM completion_events ORDER BY completedAt ASC")
     suspend fun getAllEvents(): List<CompletionEventEntity>
 
+    @Query(
+        """
+        DELETE FROM completion_events
+        WHERE eventId = (
+            SELECT eventId FROM completion_events
+            WHERE moduleId = :moduleId AND taskId = :taskId
+            ORDER BY completedAt DESC, rowid DESC
+            LIMIT 1
+        )
+        """
+    )
+    suspend fun deleteLatestEventForTask(moduleId: String, taskId: String)
+
     @Query("DELETE FROM completion_events WHERE moduleId = :moduleId")
     suspend fun deleteEventsForModule(moduleId: String)
 

@@ -43,7 +43,9 @@ sealed interface AdvanceNodeResult {
  *   accidental taps so the user can uncheck if needed.
  * - Once all tasks in the current Node are checked, the user explicitly confirms
  *   advancing to unlock the next Node (or complete the module).
- * - Every false -> true transition logs a CompletionEventEntity for the contribution graph.
+ * - Every false -> true transition logs a CompletionEventEntity for the contribution graph,
+ *   and every true -> false transition (undo) removes the latest CompletionEventEntity for
+ *   that task so activity calendar counts are reversed accurately.
  */
 class QueueEngine(
     private val database: FirmwareJourneyDatabase,
@@ -128,8 +130,9 @@ class QueueEngine(
     }
 
     /**
-     * Toggles a task's completion status inside a Room transaction and records a completion
-     * event on false -> true transitions.
+     * Toggles a task's completion status inside a Room transaction, recording a completion
+     * event on false -> true transitions and removing the latest completion event for that
+     * task on true -> false transitions (undo).
      *
      * When all tasks in the current Node become checked, returns [TaskToggleResult.ReadyToAdvance]
      * without auto-advancing so the user can confirm or undo an accidental tap.
@@ -174,6 +177,11 @@ class QueueEngine(
                         completedAt = now,
                         localDate = localDateProvider().toString()
                     )
+                )
+            } else {
+                completionEventDao.deleteLatestEventForTask(
+                    moduleId = module.moduleId,
+                    taskId = task.taskId
                 )
             }
 

@@ -52,7 +52,16 @@ fun ContributionGraphCard(
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val today = remember { LocalDate.now() }
-    var selectedCell by remember { mutableStateOf<ContributionCell?>(null) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    val selectedCell = remember(months, selectedDate) {
+        selectedDate?.let { date ->
+            months.asSequence()
+                .flatMap { it.weeks.asSequence() }
+                .flatten()
+                .filterNotNull()
+                .firstOrNull { it.date == date }
+        }
+    }
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -174,7 +183,7 @@ fun ContributionGraphCard(
                                     val isToday = cell.date == today
                                     val isFuture = cell.date.isAfter(today)
                                     val isBeforeInstall = cell.date.isBefore(firstLaunchDate)
-                                    val isSelected = selectedCell?.date == cell.date
+                                    val isSelected = selectedDate == cell.date
 
                                     Column(
                                         modifier = Modifier.weight(1f),
@@ -227,7 +236,7 @@ fun ContributionGraphCard(
                                                 )
                                                 .then(
                                                     if (!isFuture && !isBeforeInstall) {
-                                                        Modifier.clickable { selectedCell = cell }
+                                                        Modifier.clickable { selectedDate = cell.date }
                                                     } else {
                                                         Modifier
                                                     }

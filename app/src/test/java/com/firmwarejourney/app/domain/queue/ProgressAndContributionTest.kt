@@ -83,10 +83,12 @@ class ProgressAndContributionTest {
     }
 
     @Test
-    fun `completion events record by localDate, preserve history on uncheck-recomplete, and never inflate on reads`() = runTest {
+    fun `completion events record by localDate, reverse on uncheck, and never inflate on reads`() = runTest {
         var fakeDate = LocalDate.of(2026, 12, 18)
+        var fakeClock = 1_700_000_000_000L
         val engine = QueueEngine(
             database = database,
+            clock = { fakeClock++ },
             localDateProvider = { fakeDate }
         )
         val md = """
@@ -105,9 +107,9 @@ class ProgressAndContributionTest {
         engine.toggleTaskCompletion(tasks[0].taskId)
         engine.toggleTaskCompletion(tasks[1].taskId)
 
-        // Uncheck Task 1, then re-complete on next day -> counts as a new completion event
+        // Uncheck Task 1 on next day -> reverses the Dec 18 event, then re-complete logs on Dec 19
         fakeDate = LocalDate.of(2026, 12, 19)
-        engine.toggleTaskCompletion(tasks[0].taskId) // uncheck (no event)
+        engine.toggleTaskCompletion(tasks[0].taskId) // uncheck (-1 event from Dec 18)
         engine.toggleTaskCompletion(tasks[0].taskId) // re-complete (+1 event on Dec 19)
         engine.toggleTaskCompletion(tasks[2].taskId) // complete (+1 event on Dec 19)
 
@@ -123,9 +125,89 @@ class ProgressAndContributionTest {
         val allCells = weeks.flatten().filterNotNull()
 
         assertTrue("Expected at least 365 days in grid, got ${allCells.size}", allCells.size >= 365)
-        assertEquals(2, allCells.first { it.date == LocalDate.of(2026, 12, 18) }.count)
+        assertEquals(1, allCells.first { it.date == LocalDate.of(2026, 12, 18) }.count)
         assertEquals(2, allCells.first { it.date == LocalDate.of(2026, 12, 19) }.count)
         assertEquals(0, allCells.first { it.date == LocalDate.of(2026, 12, 17) }.count)
+    }
+
+    @Test
+    fun `undoing all tasks reverses calendar activity back to zero even after repeated toggles`() = runTest {
+        val today = LocalDate.of(2026, 12, 19)
+        var fakeClock = 1_700_000_000_000L
+        val engine = QueueEngine(
+            database = database,
+            clock = { fakeClock++ },
+            localDateProvider = { today }
+        )
+        val md = """
+            # Module: Firmware
+            ## Node 1 — C Basics
+            - [ ] Task 1
+            - [ ] Task 2
+            - [ ] Task 3
+        """.trimIndent()
+        val parsed = parser.parse(md, "fw.md") as ParseResult.Success
+        val module = repository.importParsedModule(parsed)
+        val tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(module.moduleId, 1)!!.dayId)
+
+        val calc = ContributionGraphCalculator(
+            completionEventDao = database.completionEventDao(),
+            localDateProvider = { today }
+        )
+
+        // Toggle check/uncheck repeatedly (9 total completions, all subsequently undone)
+        repeat(3) {
+            tasks.forEach { engine.toggleTaskCompletion(it.taskId) }
+            tasks.forEach { engine.toggleTaskCompletion(it.taskId) }
+        }
+
+        assertEquals(0, database.taskDao().countCompletedTasks(module.moduleId))
+        assertEquals(0, database.completionEventDao().getAllEvents().size)
+
+        val months = calc.observeMonthlyCalendars(today).first()
+        val todayCell = months.flatMap { it.weeks }.flatten().filterNotNull().first { it.date == today }
+        assertEquals(0, todayCell.count)
+        assertEquals(0, todayCell.level)
+    }
+
+    @Test
+    fun `undoing a task after history-preserving reset only removes the latest event`() = runTest {
+        var fakeDate = LocalDate.of(2026, 12, 18)
+        var fakeClock = 1_700_000_000_000L
+        val engine = QueueEngine(
+            database = database,
+            clock = { fakeClock++ },
+            localDateProvider = { fakeDate }
+        )
+        val md = """
+            # Module: Firmware
+            ## Node 1 — C Basics
+            - [ ] Task 1
+            - [ ] Task 2
+        """.trimIndent()
+        val parsed = parser.parse(md, "fw.md") as ParseResult.Success
+        val module = repository.importParsedModule(parsed)
+        val tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(module.moduleId, 1)!!.dayId)
+
+        // Complete Node 1 on Dec 18, then reset while preserving historical events
+        engine.toggleTaskCompletion(tasks[0].taskId)
+        engine.toggleTaskCompletion(tasks[1].taskId)
+        engine.confirmAdvanceToNextNode(module.moduleId)
+        engine.resetModuleProgress(module.moduleId, clearContributionHistory = false)
+
+        // On Dec 19, check and immediately undo Task 1
+        fakeDate = LocalDate.of(2026, 12, 19)
+        engine.toggleTaskCompletion(tasks[0].taskId)
+        engine.toggleTaskCompletion(tasks[0].taskId)
+
+        val calc = ContributionGraphCalculator(
+            completionEventDao = database.completionEventDao(),
+            localDateProvider = { LocalDate.of(2026, 12, 19) }
+        )
+        val months = calc.observeMonthlyCalendars(LocalDate.of(2026, 12, 18)).first()
+        val cells = months.flatMap { it.weeks }.flatten().filterNotNull()
+        assertEquals(2, cells.first { it.date == LocalDate.of(2026, 12, 18) }.count)
+        assertEquals(0, cells.first { it.date == LocalDate.of(2026, 12, 19) }.count)
     }
 
     @Test
