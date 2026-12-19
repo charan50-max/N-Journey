@@ -325,4 +325,17 @@ class MarkdownModuleParserTest {
         assertEquals("module_001_day_042", ModuleIdGenerator.dayId("module_001", 42))
         assertEquals("module_001_day_365_task_004", ModuleIdGenerator.taskId("module_001", 365, 4))
     }
+
+    @Test
+    fun `16_repository sample_embedded_module_md passes full validation`() {
+        val sampleFile = java.io.File("../sample_embedded_module.md")
+        if (sampleFile.exists()) {
+            val result = parser.parse(sampleFile.readText(Charsets.UTF_8), sampleFile.name)
+            assertTrue("Expected sample_embedded_module.md to pass validation, got $result", result is ParseResult.Success)
+            val success = result as ParseResult.Success
+            assertEquals(5, success.module.totalDays)
+            assertEquals(19, success.module.totalTasks)
+            assertEquals(4, success.module.maxTasksPerDay)
+        }
+    }
 }

@@ -49,6 +49,11 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // Known AGP 8.11 + android-36.1 UAST false positive on ComponentActivity / GlanceAppWidgetReceiver
+        disable += "Instantiatable"
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
