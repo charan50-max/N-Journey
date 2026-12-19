@@ -21,22 +21,27 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Ensure Android SDK Platform 36.1 is installed
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36.1" "build-tools;36.1.0"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+      - name: Run all unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
 
-      - name: Build Debug & Release APKs
-        run: ./gradlew assembleDebug assembleRelease
-
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release with Signed APK
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/debug/*.apk
+            releases/*.apk
             365_day_module_template.md
             sample_embedded_module.md
             AI_ROADMAP_PROMPT.md
