@@ -69,7 +69,7 @@ private data class OnboardingPageSpec(
 
 private val PAGES = listOf(
     OnboardingPageSpec(
-        title = "Welcome to J-map",
+        title = "Welcome to N-Journey",
         description = "Turn any Markdown (.md) learning roadmap into a calm, self-paced task queue. Everything lives privately on your phone—100% offline.",
         hint = "Tip: Use the built-in AI Prompt in Modules to generate your own .md roadmap."
     ),
@@ -80,8 +80,8 @@ private val PAGES = listOf(
     ),
     OnboardingPageSpec(
         title = "Interactive 4×2 Widget",
-        description = "Add the J-map widget to your home screen to tick tasks and advance Nodes directly, with zero background battery drain.",
-        hint = "Long-press your home screen → Widgets → J-map."
+        description = "Add the N-Journey widget to your home screen to tick tasks and advance Nodes directly, with zero background battery drain.",
+        hint = "Long-press your home screen → Widgets → N-Journey."
     ),
     OnboardingPageSpec(
         title = "Track Activity & Backups",

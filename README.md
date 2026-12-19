@@ -1,6 +1,6 @@
-# J-map — Offline Markdown-Driven Sequential Learning Tracker
+# N-Journey — Offline Markdown-Driven Sequential Learning Tracker
 
-**J-map** is a minimal, offline-first native Android application built with Kotlin, Jetpack Compose, Material 3, Room SQLite, DataStore, and a zero-battery native home-screen widget (`AppWidgetProvider`).
+**N-Journey** is a minimal, offline-first native Android application built with Kotlin, Jetpack Compose, Material 3, Room SQLite, DataStore, and a zero-battery native home-screen widget (`AppWidgetProvider`).
 
 Import any complete self-paced learning roadmap from a single local Markdown (`.md`) file—such as a 365-node Embedded Firmware & IoT Engineering roadmap—convert it automatically into a sequential task queue (maximum 4 tasks per Node), complete tasks directly from the app or your `4 × 2` home-screen widget, and track your consistency on a Flo-style monthly contribution calendar.
 
@@ -8,10 +8,10 @@ Import any complete self-paced learning roadmap from a single local Markdown (`.
 
 ## Download & Install (Direct from GitHub)
 
-1. Download the latest signed APK from **[GitHub Releases](https://github.com/charan50-max/F-journey/releases)** or directly from [`releases/J-map-v1.0.0-release.apk`](releases/J-map-v1.0.0-release.apk).
+1. Download the latest signed APK from **[GitHub Releases](https://github.com/charan50-max/F-journey/releases)** or directly from [`releases/N-Journey-v1.0.0-release.apk`](releases/N-Journey-v1.0.0-release.apk).
 2. Open the downloaded `.apk` on your Android phone (Android 8.0 / API 26+).
 3. If prompted, allow **Install unknown apps** for your browser or file manager, then tap **Install**.
-4. When a newer version is published on GitHub Releases, J-map automatically displays a quiet **Update available** banner at the bottom of the app whenever you are online.
+4. When a newer version is published on GitHub Releases, N-Journey automatically displays a quiet **Update available** banner at the bottom of the app whenever you are online.
 
 ---
 
@@ -22,7 +22,7 @@ Import any complete self-paced learning roadmap from a single local Markdown (`.
 - **Multiple independent modules**: Import multiple `.md` roadmaps, switch active modules cleanly, archive, reset, or delete individually.
 - **System-adaptive UI & Widget**: Both the app and home-screen widget automatically follow Android's System Light / Dark mode with zero manual configuration.
 - **Built-in `.md` Template & AI Prompt**: One-tap copy inside the app (**Modules → Get .md Template & AI Roadmap Prompt**) or see [`AI_ROADMAP_PROMPT.md`](AI_ROADMAP_PROMPT.md).
-- **Animated First-Time Walkthrough**: Interactive 4-slide onboarding explaining J-map's workflow, replayable anytime in **Settings → Replay App Walkthrough**.
+- **Animated First-Time Walkthrough**: Interactive 4-slide onboarding explaining N-Journey's workflow, replayable anytime in **Settings → Replay App Walkthrough**.
 
 ---
 
@@ -150,7 +150,7 @@ All metrics are computed live from Room SQLite (single indexed SQL aggregate que
 
 ## 9. Activity Contribution Calendar
 
-- **Flo-style monthly calendar** starting from the month you first opened J-map (`first_launch_date` stored in DataStore), eliminating empty past months before installation.
+- **Flo-style monthly calendar** starting from the month you first opened N-Journey (`first_launch_date` stored in DataStore), eliminating empty past months before installation.
 - Uses **GitHub rounded squares** and the **5-level GitHub green intensity palette** (`0`, `1`, `2`, `3`, `4+` completed tasks per local date), `TODAY` badge, and tap-to-inspect date details (`19 December 2026 — 4 tasks completed`).
 - Purely historical visualization—never controls queue unlocking.
 
@@ -165,7 +165,7 @@ All metrics are computed live from Room SQLite (single indexed SQL aggregate que
 
 ### Adding the Widget
 1. Long-press an empty space on your home screen → tap **Widgets**.
-2. Find **J-map** (`4 × 2`) and drag it onto your home screen.
+2. Find **N-Journey** (`4 × 2`) and drag it onto your home screen.
 3. Tap any checkbox row directly from the home screen; when all tasks in the current Node are checked, tap **Proceed to Node N+1 →** at the bottom of the widget.
 
 ---
@@ -203,7 +203,7 @@ Available under **Settings → Local Progress Backup** (strictly separated from 
 
 ### APK Output Paths
 - Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
-- Signed Release APK: `app/build/outputs/apk/release/app-release.apk` (also copied to `releases/J-map-v1.0.0-release.apk`)
+- Signed Release APK: `app/build/outputs/apk/release/app-release.apk` (also copied to `releases/N-Journey-v1.0.0-release.apk`)
 
 ---
 

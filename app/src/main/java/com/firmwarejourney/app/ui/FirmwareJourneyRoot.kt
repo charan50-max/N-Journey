@@ -172,7 +172,7 @@ fun FirmwareJourneyRoot(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Update available: J-map v${update.latestVersion}",
+                                    text = "Update available: N-Journey v${update.latestVersion}",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -277,7 +277,18 @@ fun FirmwareJourneyRoot(
                     onExportBackupClick = launchExportBackup,
                     onRestoreBackupClick = launchRestoreBackup,
                     onResetActiveModule = viewModel::resetActiveModule,
-                    onReplayWalkthroughClick = viewModel::replayOnboarding
+                    onReplayWalkthroughClick = viewModel::replayOnboarding,
+                    onShareAppClick = {
+                        runCatching {
+                            val shareText = "Check out N-Journey — an offline, self-paced Markdown learning roadmap & home-screen widget app for Android!\n\nDownload here: https://github.com/charan50-max/F-journey/releases/latest"
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "N-Journey Android App")
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share N-Journey"))
+                        }
+                    }
                 )
             }
         }

@@ -22,7 +22,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:text="J-map"
+            android:text="N-Journey"
             android:textColor="@color/widget_title"
             android:textSize="14.5sp" />
 

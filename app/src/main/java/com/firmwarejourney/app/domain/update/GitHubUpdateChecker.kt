@@ -70,7 +70,7 @@ class GitHubUpdateChecker(
                 connectTimeout = 5_000
                 readTimeout = 5_000
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "J-map-Android")
+                setRequestProperty("User-Agent", "N-Journey-Android")
             }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }

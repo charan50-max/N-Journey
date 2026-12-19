@@ -37,13 +37,13 @@ object ModuleTemplates {
     """.trimIndent()
 
     val AI_AGENT_PROMPT: String = """
-        You are an expert curriculum designer. Generate a complete, self-paced, strictly formatted Markdown (.md) learning roadmap compatible with the J-map Android app.
+        You are an expert curriculum designer. Generate a complete, self-paced, strictly formatted Markdown (.md) learning roadmap compatible with the N-Journey Android app.
 
         TOPIC: [Replace with your topic, e.g., Embedded Firmware & IoT Engineering]
         SKILL LEVEL: [Replace, e.g., Beginner to Intermediate]
         TOTAL NODES: [Replace, e.g., 30 or 365]
 
-        STRICT FORMATTING RULES (MUST FOLLOW EXACTLY — J-map validates every line):
+        STRICT FORMATTING RULES (MUST FOLLOW EXACTLY — N-Journey validates every line):
         1. Output ONLY raw Markdown (no intro or outro text outside the Markdown). Save as a `.md` file.
         2. Line 1 MUST be a single H1 module heading:
            `# Module: <Module Title>`

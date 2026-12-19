@@ -1,6 +1,6 @@
 # Module: Embedded Firmware Starter (5-Node Sample)
 
-> Description: A compact 5-node self-paced sample module for testing J-map
+> Description: A compact 5-node self-paced sample module for testing N-Journey
 > import, sequential node unlocking, progress tracking, and home-screen widget sync.
 
 > Total Nodes: 5

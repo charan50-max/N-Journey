@@ -1,6 +1,6 @@
-# J-map — AI Roadmap Generator Prompt & Prescribed `.md` Template
+# N-Journey — AI Roadmap Generator Prompt & Prescribed `.md` Template
 
-Use the custom prompt below with any AI assistant (Gemini, ChatGPT, Claude, etc.) to generate a complete, self-paced, validator-ready `.md` roadmap file for **J-map**.
+Use the custom prompt below with any AI assistant (Gemini, ChatGPT, Claude, etc.) to generate a complete, self-paced, validator-ready `.md` roadmap file for **N-Journey**.
 
 ---
 
@@ -9,13 +9,13 @@ Use the custom prompt below with any AI assistant (Gemini, ChatGPT, Claude, etc.
 Copy and paste this prompt into your AI assistant, replacing the bracketed `[...]` fields:
 
 ```text
-You are an expert curriculum designer. Generate a complete, self-paced, strictly formatted Markdown (.md) learning roadmap compatible with the J-map Android app.
+You are an expert curriculum designer. Generate a complete, self-paced, strictly formatted Markdown (.md) learning roadmap compatible with the N-Journey Android app.
 
 TOPIC: [Replace with your topic, e.g., Embedded Firmware & IoT Engineering]
 SKILL LEVEL: [Replace, e.g., Beginner to Intermediate]
 TOTAL NODES: [Replace, e.g., 30 or 365]
 
-STRICT FORMATTING RULES (MUST FOLLOW EXACTLY — J-map validates every line):
+STRICT FORMATTING RULES (MUST FOLLOW EXACTLY — N-Journey validates every line):
 1. Output ONLY raw Markdown (no intro or outro text outside the Markdown). Save as a `.md` file.
 2. Line 1 MUST be a single H1 module heading:
    `# Module: <Module Title>`
@@ -39,7 +39,7 @@ STRICT FORMATTING RULES (MUST FOLLOW EXACTLY — J-map validates every line):
 
 ## 2. Prescribed `.md` Template
 
-If you prefer to write or edit your roadmap manually, follow this exact structure (note: J-map also accepts `## Day N` for backwards compatibility):
+If you prefer to write or edit your roadmap manually, follow this exact structure (note: N-Journey also accepts `## Day N` for backwards compatibility):
 
 ```markdown
 # Module: Your Learning Roadmap Title
@@ -69,4 +69,4 @@ If you prefer to write or edit your roadmap manually, follow this exact structur
 - [ ] Fourth actionable task
 ```
 
-> **Tip**: Save the file with a `.md` extension (e.g., `my_roadmap.md`), copy it to your phone's **Downloads** folder, open **J-map**, and tap **+ Create Module**.
+> **Tip**: Save the file with a `.md` extension (e.g., `my_roadmap.md`), copy it to your phone's **Downloads** folder, open **N-Journey**, and tap **+ Create Module**.

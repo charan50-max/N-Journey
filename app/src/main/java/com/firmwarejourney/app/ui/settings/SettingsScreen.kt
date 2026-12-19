@@ -37,6 +37,7 @@ fun SettingsScreen(
     onRestoreBackupClick: () -> Unit,
     onResetActiveModule: (clearHistory: Boolean) -> Unit,
     onReplayWalkthroughClick: () -> Unit = {},
+    onShareAppClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -119,7 +120,7 @@ fun SettingsScreen(
         item {
             SettingsCard(title = "About") {
                 Text(
-                    text = "J-map v${BuildConfig.VERSION_NAME}",
+                    text = "N-Journey v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
@@ -128,12 +129,24 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedButton(
-                    onClick = onReplayWalkthroughClick,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Replay App Walkthrough")
+                    OutlinedButton(
+                        onClick = onShareAppClick,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Share N-Journey")
+                    }
+                    OutlinedButton(
+                        onClick = onReplayWalkthroughClick,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Walkthrough")
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

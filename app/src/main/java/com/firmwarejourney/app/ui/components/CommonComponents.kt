@@ -328,7 +328,7 @@ fun TemplateAndPromptDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Copy the AI prompt below to ask any AI assistant (Gemini, ChatGPT, Claude) to build a validator-ready .md roadmap for J-map, or copy the manual .md template.",
+                    text = "Copy the AI prompt below to ask any AI assistant (Gemini, ChatGPT, Claude) to build a validator-ready .md roadmap for N-Journey, or copy the manual .md template.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -339,7 +339,7 @@ fun TemplateAndPromptDialog(
                 ) {
                     Button(
                         onClick = {
-                            copyToClipboard("J-map AI Prompt", ModuleTemplates.AI_AGENT_PROMPT)
+                            copyToClipboard("N-Journey AI Prompt", ModuleTemplates.AI_AGENT_PROMPT)
                             onCopied("AI Prompt copied to clipboard.")
                         },
                         modifier = Modifier.weight(1f)
@@ -348,7 +348,7 @@ fun TemplateAndPromptDialog(
                     }
                     Button(
                         onClick = {
-                            copyToClipboard("J-map .md Template", ModuleTemplates.PRESCRIBED_MD_TEMPLATE)
+                            copyToClipboard("N-Journey .md Template", ModuleTemplates.PRESCRIBED_MD_TEMPLATE)
                             onCopied(".md Template copied to clipboard.")
                         },
                         modifier = Modifier.weight(1f)

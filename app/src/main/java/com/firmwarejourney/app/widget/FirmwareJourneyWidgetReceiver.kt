@@ -92,7 +92,7 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
             if (dashboard == null) {
                 views.setViewVisibility(R.id.widget_state_container, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_active_container, View.GONE)
-                views.setTextViewText(R.id.widget_state_title, "J-MAP")
+                views.setTextViewText(R.id.widget_state_title, "N-Journey")
                 views.setTextViewText(
                     R.id.widget_state_subtitle,
                     "No active module yet • Tap to import a .md roadmap"
