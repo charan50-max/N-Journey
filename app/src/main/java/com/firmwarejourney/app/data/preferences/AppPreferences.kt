@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 enum class ThemeMode {
     SYSTEM,
@@ -31,6 +32,7 @@ class AppPreferences(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACTIVE_MODULE_ID = stringPreferencesKey("active_module_id")
+        val FIRST_LAUNCH_DATE = stringPreferencesKey("first_launch_date")
     }
 
     val themeMode: Flow<ThemeMode> = context.firmwareJourneyDataStore.data.map { prefs ->
@@ -39,6 +41,19 @@ class AppPreferences(private val context: Context) {
 
     val activeModuleId: Flow<String?> = context.firmwareJourneyDataStore.data.map { prefs ->
         prefs[Keys.ACTIVE_MODULE_ID]
+    }
+
+    val firstLaunchDate: Flow<LocalDate> = context.firmwareJourneyDataStore.data.map { prefs ->
+        prefs[Keys.FIRST_LAUNCH_DATE]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: LocalDate.now()
+    }
+
+    suspend fun ensureFirstLaunchDateRecorded(today: LocalDate = LocalDate.now()) {
+        context.firmwareJourneyDataStore.edit { prefs ->
+            if (prefs[Keys.FIRST_LAUNCH_DATE].isNullOrBlank()) {
+                prefs[Keys.FIRST_LAUNCH_DATE] = today.toString()
+            }
+        }
     }
 
     suspend fun getThemeModeSnapshot(): ThemeMode = themeMode.first()

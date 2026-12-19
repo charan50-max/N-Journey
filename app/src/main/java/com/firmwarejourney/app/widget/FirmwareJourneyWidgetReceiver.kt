@@ -129,16 +129,16 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
 
             views.setTextViewText(
                 R.id.widget_module_title,
-                dashboard.module.name.uppercase(Locale.getDefault())
+                dashboard.module.name
             )
             views.setTextViewText(
                 R.id.widget_day_badge,
-                "NODE ${overall.currentDayNumber}/${overall.totalDays}"
+                "Node ${overall.currentDayNumber}/${overall.totalDays}"
             )
             views.setProgressBar(R.id.widget_daily_progress, 100, dailyPercent, false)
             views.setTextViewText(
                 R.id.widget_daily_count,
-                "${daily.completedTasks}/${daily.totalTasks} • $dailyPercent%"
+                "${daily.completedTasks}/${daily.totalTasks}"
             )
 
             val allCurrentTasksChecked = daily.totalTasks > 0 && daily.completedTasks == daily.totalTasks
@@ -166,7 +166,7 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_footer, View.VISIBLE)
                 views.setTextViewText(
                     R.id.widget_overall_text,
-                    "Overall $overallPctText (${overall.completedTasks}/${overall.totalTasks})"
+                    "$overallPctText overall • ${overall.completedTasks}/${overall.totalTasks}"
                 )
                 views.setProgressBar(R.id.widget_overall_progress, 1000, overallPermille, false)
                 views.setOnClickPendingIntent(R.id.widget_footer, openAppPendingIntent)

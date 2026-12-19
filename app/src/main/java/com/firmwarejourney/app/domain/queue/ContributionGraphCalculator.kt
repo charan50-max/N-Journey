@@ -7,11 +7,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 
+data class MonthlyContributionCalendar(
+    val yearMonth: YearMonth,
+    val weeks: List<List<ContributionCell?>>
+)
+
 /**
- * Computes the offline 365-day GitHub-style contribution calendar grid
- * from CompletionEventEntity history.
+ * Computes offline contribution calendars from CompletionEventEntity history.
  *
  * Purely historical visualization; never controls queue unlocking.
  */
@@ -21,9 +26,62 @@ class ContributionGraphCalculator(
 ) {
 
     /**
-     * Returns a list of weeks (each week is a 7-item list Sunday..Saturday)
-     * covering at least the previous 365 calendar days ending on [today].
-     * Days after [today] in the final week are represented as null.
+     * Flo-style monthly calendar starting from the month the user first installed
+     * the app ([firstLaunchDate]) up to the current month, with 7-column Sunday..Saturday
+     * rows and GitHub-style rounded square intensity levels.
+     */
+    fun observeMonthlyCalendars(firstLaunchDate: LocalDate): Flow<List<MonthlyContributionCalendar>> {
+        val today = localDateProvider()
+        val effectiveStart = if (firstLaunchDate.isAfter(today)) today else firstLaunchDate
+        val queryStart = effectiveStart.withDayOfMonth(1)
+        return completionEventDao.observeDailyCountsSince(queryStart.toString()).map { rows ->
+            buildMonthlyCalendars(
+                rows = rows,
+                firstLaunchDate = effectiveStart,
+                today = today
+            )
+        }
+    }
+
+    fun buildMonthlyCalendars(
+        rows: List<DailyCompletionCountRow>,
+        firstLaunchDate: LocalDate,
+        today: LocalDate
+    ): List<MonthlyContributionCalendar> {
+        val countsByDate = rows.associate { it.localDate to it.count }
+        val startMonth = YearMonth.from(if (firstLaunchDate.isAfter(today)) today else firstLaunchDate)
+        val endMonth = YearMonth.from(today)
+
+        val result = mutableListOf<MonthlyContributionCalendar>()
+        var monthCursor = startMonth
+        while (!monthCursor.isAfter(endMonth)) {
+            val firstDayOfMonth = monthCursor.atDay(1)
+            val daysInMonth = monthCursor.lengthOfMonth()
+            // Sunday = 0, Monday = 1, ..., Saturday = 6
+            val leadingBlanks = firstDayOfMonth.dayOfWeek.value % 7
+
+            val flatCells = mutableListOf<ContributionCell?>()
+            repeat(leadingBlanks) { flatCells += null }
+            for (dayNum in 1..daysInMonth) {
+                val date = monthCursor.atDay(dayNum)
+                val count = countsByDate[date.toString()] ?: 0
+                flatCells += ContributionCell(date = date, count = count)
+            }
+            while (flatCells.size % 7 != 0) {
+                flatCells += null
+            }
+
+            result += MonthlyContributionCalendar(
+                yearMonth = monthCursor,
+                weeks = flatCells.chunked(7)
+            )
+            monthCursor = monthCursor.plusMonths(1)
+        }
+        return result
+    }
+
+    /**
+     * Legacy 365-day continuous weeks grid (retained for analytics & test coverage).
      */
     fun observeContributionWeeks(): Flow<List<List<ContributionCell?>>> {
         val today = localDateProvider()

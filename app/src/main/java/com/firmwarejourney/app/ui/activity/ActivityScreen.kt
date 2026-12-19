@@ -19,14 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.firmwarejourney.app.domain.model.ActiveModuleDashboard
-import com.firmwarejourney.app.domain.model.ContributionCell
+import com.firmwarejourney.app.domain.queue.MonthlyContributionCalendar
 import com.firmwarejourney.app.ui.components.AnimatedProgressBar
+import java.time.LocalDate
 import java.util.Locale
 
 @Composable
 fun ActivityScreen(
     dashboard: ActiveModuleDashboard?,
-    contributionWeeks: List<List<ContributionCell?>>,
+    monthlyCalendars: List<MonthlyContributionCalendar>,
+    firstLaunchDate: LocalDate,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -45,7 +47,10 @@ fun ActivityScreen(
         }
 
         item {
-            ContributionGraphCard(weeks = contributionWeeks)
+            ContributionGraphCard(
+                months = monthlyCalendars,
+                firstLaunchDate = firstLaunchDate
+            )
         }
 
         if (dashboard != null) {

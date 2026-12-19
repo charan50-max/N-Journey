@@ -5,12 +5,12 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_dark_background"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="11dp">
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="12dp">
 
-    <!-- Empty / Completed State Container (shown when no active module or module completed) -->
+    <!-- Empty / Completed State Container -->
     <LinearLayout
         android:id="@+id/widget_state_container"
         android:layout_width="match_parent"
@@ -19,53 +19,37 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_state_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="3dp"
-                android:layout_height="15dp"
-                android:contentDescription="@null"
-                android:src="@drawable/widget_accent_bar" />
-
-            <TextView
-                android:id="@+id/widget_state_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:text="J-MAP"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="J-map"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_state_subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:fontFamily="sans-serif"
             android:maxLines="2"
             android:text="Tap to import a local .md roadmap"
-            android:textColor="#34D399"
+            android:textColor="#8E8E93"
             android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Active Module Checklist Container -->
+    <!-- Active Node Checklist Container (Native One UI Matte Black Aesthetic) -->
     <LinearLayout
         android:id="@+id/widget_active_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Header Row (Tappable to open J-map) -->
+        <!-- Clean Title Case Header (matching Samsung Calendar Widget) -->
         <LinearLayout
             android:id="@+id/widget_header"
             android:layout_width="match_parent"
@@ -73,49 +57,35 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageView
-                android:layout_width="3dp"
-                android:layout_height="15dp"
-                android:contentDescription="@null"
-                android:src="@drawable/widget_accent_bar" />
-
             <TextView
                 android:id="@+id/widget_module_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
-                android:text="J-MAP"
-                android:textColor="#F9FAFB"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
+                android:text="J-map"
+                android:textColor="#FFFFFF"
+                android:textSize="14.5sp" />
 
             <TextView
                 android:id="@+id/widget_day_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/widget_day_pill"
+                android:layout_marginStart="10dp"
                 android:fontFamily="sans-serif-medium"
-                android:paddingStart="8dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="2dp"
-                android:text="NODE 1/5"
-                android:textColor="#34D399"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:text="Node 1/5"
+                android:textColor="#8E8E93"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Daily Progress Row -->
+        <!-- Single Sleek Daily Progress Line -->
         <LinearLayout
             android:id="@+id/widget_daily_progress_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="7dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -123,7 +93,7 @@
                 android:id="@+id/widget_daily_progress"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="0dp"
-                android:layout_height="5dp"
+                android:layout_height="3dp"
                 android:layout_weight="1"
                 android:max="100"
                 android:progress="0"
@@ -134,19 +104,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif"
                 android:text="0/4"
-                android:textColor="#9CA3AF"
+                android:textColor="#636366"
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Subtle Divider -->
+        <!-- Hairline Divider -->
         <ImageView
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="7dp"
             android:layout_marginBottom="4dp"
-            android:background="#1E2129"
+            android:background="#1C1C1E"
             android:contentDescription="@null" />
 
         <!-- 4 Simultaneous Interactive Task Rows -->
@@ -163,13 +133,13 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp">
+                android:paddingTop="2.5dp"
+                android:paddingBottom="2.5dp">
 
                 <ImageView
                     android:id="@+id/task_check_1"
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="Task 1 checkbox"
                     android:src="@drawable/ic_widget_unchecked" />
 
@@ -177,13 +147,13 @@
                     android:id="@+id/task_title_1"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="9dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F3F4F6"
-                    android:textSize="12.5sp" />
+                    android:textColor="#F2F2F7"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -192,13 +162,13 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp">
+                android:paddingTop="2.5dp"
+                android:paddingBottom="2.5dp">
 
                 <ImageView
                     android:id="@+id/task_check_2"
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="Task 2 checkbox"
                     android:src="@drawable/ic_widget_unchecked" />
 
@@ -206,13 +176,13 @@
                     android:id="@+id/task_title_2"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="9dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F3F4F6"
-                    android:textSize="12.5sp" />
+                    android:textColor="#F2F2F7"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -221,13 +191,13 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp">
+                android:paddingTop="2.5dp"
+                android:paddingBottom="2.5dp">
 
                 <ImageView
                     android:id="@+id/task_check_3"
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="Task 3 checkbox"
                     android:src="@drawable/ic_widget_unchecked" />
 
@@ -235,13 +205,13 @@
                     android:id="@+id/task_title_3"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="9dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F3F4F6"
-                    android:textSize="12.5sp" />
+                    android:textColor="#F2F2F7"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -250,13 +220,13 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp">
+                android:paddingTop="2.5dp"
+                android:paddingBottom="2.5dp">
 
                 <ImageView
                     android:id="@+id/task_check_4"
-                    android:layout_width="17dp"
-                    android:layout_height="17dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="Task 4 checkbox"
                     android:src="@drawable/ic_widget_unchecked" />
 
@@ -264,17 +234,17 @@
                     android:id="@+id/task_title_4"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="9dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F3F4F6"
-                    android:textSize="12.5sp" />
+                    android:textColor="#F2F2F7"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Explicit Proceed to Next Node action bar (shown only when all tasks in current Node are checked) -->
+        <!-- Explicit Proceed Action (only shown when all tasks in current Node are checked) -->
         <TextView
             android:id="@+id/widget_proceed_button"
             android:layout_width="match_parent"
@@ -283,15 +253,14 @@
             android:background="@drawable/widget_day_pill"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:text="Proceed to Node 2 →"
-            android:textColor="#34D399"
-            android:textSize="11.5sp"
-            android:textStyle="bold"
+            android:textColor="#4ADE80"
+            android:textSize="12sp"
             android:visibility="gone" />
 
-        <!-- Overall Progress Footer -->
+        <!-- Minimal Overall Footer -->
         <LinearLayout
             android:id="@+id/widget_footer"
             android:layout_width="match_parent"
@@ -304,17 +273,17 @@
                 android:id="@+id/widget_overall_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Overall 0.0%"
-                android:textColor="#9CA3AF"
-                android:textSize="10.5sp" />
+                android:fontFamily="sans-serif"
+                android:text="0.0% overall"
+                android:textColor="#636366"
+                android:textSize="11sp" />
 
             <ProgressBar
                 android:id="@+id/widget_overall_progress"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="0dp"
-                android:layout_height="4dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="2dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:max="1000"
                 android:progress="0"

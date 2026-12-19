@@ -64,7 +64,8 @@ fun FirmwareJourneyRoot(
 
     val dashboard by viewModel.activeDashboard.collectAsStateWithLifecycle()
     val modules by viewModel.moduleSummaries.collectAsStateWithLifecycle()
-    val contributionWeeks by viewModel.contributionWeeks.collectAsStateWithLifecycle()
+    val monthlyCalendars by viewModel.monthlyContributionCalendars.collectAsStateWithLifecycle()
+    val firstLaunchDate by viewModel.firstLaunchDate.collectAsStateWithLifecycle()
     val completedDays by viewModel.completedDaysForActiveModule.collectAsStateWithLifecycle()
     val selectedCompletedDayTasks by viewModel.selectedCompletedDayTasks.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -179,7 +180,8 @@ fun FirmwareJourneyRoot(
             composable(TopLevelDestination.ACTIVITY.route) {
                 ActivityScreen(
                     dashboard = dashboard,
-                    contributionWeeks = contributionWeeks
+                    monthlyCalendars = monthlyCalendars,
+                    firstLaunchDate = firstLaunchDate
                 )
             }
 

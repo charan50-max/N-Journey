@@ -17,7 +17,9 @@ import com.firmwarejourney.app.domain.model.ModuleSummary
 import com.firmwarejourney.app.domain.parser.ParseResult
 import com.firmwarejourney.app.domain.parser.ParseValidationError
 import com.firmwarejourney.app.domain.queue.AdvanceNodeResult
+import com.firmwarejourney.app.domain.queue.MonthlyContributionCalendar
 import com.firmwarejourney.app.domain.queue.TaskToggleResult
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,9 +63,21 @@ class MainViewModel(
         container.repository.observeModuleSummaries()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val contributionWeeks: StateFlow<List<List<ContributionCell?>>> =
-        container.contributionGraphCalculator.observeContributionWeeks()
+    val firstLaunchDate: StateFlow<LocalDate> = container.preferences.firstLaunchDate
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocalDate.now())
+
+    val monthlyContributionCalendars: StateFlow<List<MonthlyContributionCalendar>> =
+        container.preferences.firstLaunchDate
+            .flatMapLatest { startDate ->
+                container.contributionGraphCalculator.observeMonthlyCalendars(startDate)
+            }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch {
+            container.preferences.ensureFirstLaunchDateRecorded()
+        }
+    }
 
     val completedDaysForActiveModule: StateFlow<List<ModuleDayEntity>> =
         container.repository.observeActiveModule()

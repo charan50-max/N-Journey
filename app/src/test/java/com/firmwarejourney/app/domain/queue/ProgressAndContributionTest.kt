@@ -143,4 +143,27 @@ class ProgressAndContributionTest {
         assertEquals(5, dec19.count)
         assertEquals(4, dec19.level)
     }
+
+    @Test
+    fun `monthly Flo-style calendar starts from firstLaunchDate month through current month`() {
+        val calc = ContributionGraphCalculator(
+            completionEventDao = database.completionEventDao(),
+            localDateProvider = { LocalDate.of(2027, 1, 10) }
+        )
+        val months = calc.buildMonthlyCalendars(
+            rows = listOf(
+                DailyCompletionCountRow("2026-12-19", 3),
+                DailyCompletionCountRow("2027-01-05", 4)
+            ),
+            firstLaunchDate = LocalDate.of(2026, 12, 19),
+            today = LocalDate.of(2027, 1, 10)
+        )
+        assertEquals(2, months.size)
+        assertEquals(java.time.YearMonth.of(2026, 12), months[0].yearMonth)
+        assertEquals(java.time.YearMonth.of(2027, 1), months[1].yearMonth)
+        assertTrue(months.all { m -> m.weeks.all { it.size == 7 } })
+        val dec19 = months[0].weeks.flatten().filterNotNull().first { it.date == LocalDate.of(2026, 12, 19) }
+        assertEquals(3, dec19.count)
+        assertEquals(3, dec19.level)
+    }
 }
