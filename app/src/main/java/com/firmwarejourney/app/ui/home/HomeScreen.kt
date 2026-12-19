@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,7 @@ fun HomeScreen(
     completedDays: List<ModuleDayEntity>,
     selectedCompletedDayTasks: Pair<ModuleDayEntity, List<ModuleTaskEntity>>?,
     onToggleTask: (String) -> Unit,
+    onProceedToNextNode: () -> Unit = {},
     onCreateModuleClick: () -> Unit,
     onOpenTemplateClick: () -> Unit = {},
     onOpenCompletedDay: (ModuleDayEntity) -> Unit,
@@ -128,7 +130,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "DAY ${dashboard.overallProgress.currentDayNumber} / ${dashboard.overallProgress.totalDays}",
+                                text = "NODE ${dashboard.overallProgress.currentDayNumber} / ${dashboard.overallProgress.totalDays}",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -143,14 +145,14 @@ fun HomeScreen(
                         }
 
                         Text(
-                            text = currentDay?.title ?: "Current Day",
+                            text = currentDay?.title ?: "Current Node",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
 
                         AnimatedProgressBar(
                             fraction = dashboard.dailyProgress.fraction,
-                            label = "Daily Progress",
+                            label = "Node Progress",
                             trailingText = "${dashboard.dailyProgress.completedTasks}/${dashboard.dailyProgress.totalTasks} • ${kotlin.math.round(dashboard.dailyProgress.percentage).toInt()}%"
                         )
                     }
@@ -165,6 +167,29 @@ fun HomeScreen(
                     task = task,
                     onToggle = { onToggleTask(task.taskId) }
                 )
+            }
+
+            // Explicit confirmation button when all tasks in the current Node are checked
+            val allCurrentTasksChecked = dashboard.dailyProgress.totalTasks > 0 &&
+                dashboard.dailyProgress.completedTasks == dashboard.dailyProgress.totalTasks
+            if (allCurrentTasksChecked) {
+                item {
+                    val isFinalNode = dashboard.overallProgress.currentDayNumber >= dashboard.overallProgress.totalDays
+                    val nextNodeNum = dashboard.overallProgress.currentDayNumber + 1
+                    Button(
+                        onClick = onProceedToNextNode,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        Text(
+                            text = if (isFinalNode) "Complete Module ✓" else "Proceed to Node $nextNodeNum →",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
 
@@ -191,7 +216,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Days: ${overall.completedDays} / ${overall.totalDays}",
+                            text = "Nodes: ${overall.completedDays} / ${overall.totalDays}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -210,7 +235,7 @@ fun HomeScreen(
     if (showHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showHistoryDialog = false },
-            title = { Text("Completed Days (Read-Only)") },
+            title = { Text("Completed Nodes (Read-Only)") },
             text = {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -230,7 +255,7 @@ fun HomeScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Day ${day.dayNumber}",
+                                    text = "Node ${day.dayNumber}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -261,7 +286,7 @@ fun HomeScreen(
         val (day, tasks) = selectedCompletedDayTasks
         AlertDialog(
             onDismissRequest = onCloseCompletedDay,
-            title = { Text("Day ${day.dayNumber} — ${day.title}") },
+            title = { Text("Node ${day.dayNumber} — ${day.title}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tasks.forEach { task ->
@@ -306,7 +331,7 @@ private fun ModuleCompletedCard(dashboard: ActiveModuleDashboard) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "You completed all ${dashboard.overallProgress.totalDays} days and ${dashboard.overallProgress.totalTasks} tasks in ${dashboard.module.name}.",
+                text = "You completed all ${dashboard.overallProgress.totalDays} nodes and ${dashboard.overallProgress.totalTasks} tasks in ${dashboard.module.name}.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

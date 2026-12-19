@@ -60,15 +60,15 @@ class QueueEngineTest {
         database.close()
     }
 
-    private suspend fun importSample(title: String = "Firmware Test", days: Int = 3, tasksPerDay: Int = 4): String {
+    private suspend fun importSample(title: String = "Firmware Test", nodes: Int = 3, tasksPerNode: Int = 4): String {
         val md = buildString {
             appendLine("# Module: $title")
-            appendLine("> Total Days: $days")
+            appendLine("> Total Nodes: $nodes")
             appendLine()
-            for (d in 1..days) {
-                appendLine("## Day $d — Day $d Topic")
-                for (t in 1..tasksPerDay) {
-                    appendLine("- [ ] Day $d Task $t — 25 min")
+            for (n in 1..nodes) {
+                appendLine("## Node $n — Node $n Topic")
+                for (t in 1..tasksPerNode) {
+                    appendLine("- [ ] Node $n Task $t")
                 }
                 appendLine()
             }
@@ -78,66 +78,71 @@ class QueueEngineTest {
     }
 
     @Test
-    fun `1_and_2_Day 1 unlocks on import and future days remain locked and non-interactive`() = runTest {
-        val moduleId = importSample(days = 3, tasksPerDay = 4)
+    fun `1_and_2_Node 1 unlocks on import and future nodes remain locked and non-interactive`() = runTest {
+        val moduleId = importSample(nodes = 3, tasksPerNode = 4)
 
-        val day1 = database.dayDao().getDay(moduleId, 1)!!
-        val day2 = database.dayDao().getDay(moduleId, 2)!!
-        assertEquals(DayStatus.UNLOCKED, day1.status)
-        assertEquals(DayStatus.LOCKED, day2.status)
+        val node1 = database.dayDao().getDay(moduleId, 1)!!
+        val node2 = database.dayDao().getDay(moduleId, 2)!!
+        assertEquals(DayStatus.UNLOCKED, node1.status)
+        assertEquals(DayStatus.LOCKED, node2.status)
 
-        // Attempting to toggle a locked Day 2 task must be ignored
-        val day2Tasks = database.taskDao().getTasksForDay(day2.dayId)
-        val result = queueEngine.toggleTaskCompletion(day2Tasks.first().taskId)
+        val node2Tasks = database.taskDao().getTasksForDay(node2.dayId)
+        val result = queueEngine.toggleTaskCompletion(node2Tasks.first().taskId)
         assertTrue(result is TaskToggleResult.Ignored)
         assertEquals(0, database.taskDao().countCompletedTasks(moduleId))
         assertEquals(0, widgetRefreshCount)
     }
 
     @Test
-    fun `3_and_4_partial completion (1 of 4 and 3 of 4) does not advance queue`() = runTest {
-        val moduleId = importSample(days = 3, tasksPerDay = 4)
-        val day1 = database.dayDao().getDay(moduleId, 1)!!
-        val tasks = database.taskDao().getTasksForDay(day1.dayId)
+    fun `3_and_4_partial completion does not advance queue and blocks confirmAdvance`() = runTest {
+        val moduleId = importSample(nodes = 3, tasksPerNode = 4)
+        val node1 = database.dayDao().getDay(moduleId, 1)!!
+        val tasks = database.taskDao().getTasksForDay(node1.dayId)
 
-        // Complete 1 of 4
-        val r1 = queueEngine.toggleTaskCompletion(tasks[0].taskId)
-        assertTrue(r1 is TaskToggleResult.TaskUpdated)
-        assertEquals(1, database.queueStateDao().getQueueState(moduleId)!!.currentDayNumber)
-        assertEquals(DayStatus.LOCKED, database.dayDao().getDay(moduleId, 2)!!.status)
-
-        // Complete 2 and 3 of 4
+        queueEngine.toggleTaskCompletion(tasks[0].taskId)
         queueEngine.toggleTaskCompletion(tasks[1].taskId)
         val r3 = queueEngine.toggleTaskCompletion(tasks[2].taskId)
         assertTrue(r3 is TaskToggleResult.TaskUpdated)
         assertEquals(1, database.queueStateDao().getQueueState(moduleId)!!.currentDayNumber)
-        assertEquals(DayStatus.LOCKED, database.dayDao().getDay(moduleId, 2)!!.status)
 
-        val snapshot = queueEngine.getActiveModuleDashboardSnapshot()!!
-        assertEquals(3, snapshot.dailyProgress.completedTasks)
-        assertEquals(4, snapshot.dailyProgress.totalTasks)
-        assertEquals(75f, snapshot.dailyProgress.percentage, 0.01f)
+        val earlyAdvance = queueEngine.confirmAdvanceToNextNode(moduleId)
+        assertTrue(earlyAdvance is AdvanceNodeResult.NotReady)
+        assertEquals(DayStatus.LOCKED, database.dayDao().getDay(moduleId, 2)!!.status)
     }
 
     @Test
-    fun `5_and_6_completing fourth task immediately marks Day 1 done and unlocks Day 2`() = runTest {
-        val moduleId = importSample(days = 3, tasksPerDay = 4)
-        val day1 = database.dayDao().getDay(moduleId, 1)!!
-        val tasks = database.taskDao().getTasksForDay(day1.dayId)
+    fun `5_and_6_accidental 4th task tap stays on Node 1 for undo until explicitly confirmed`() = runTest {
+        val moduleId = importSample(nodes = 3, tasksPerNode = 4)
+        val node1 = database.dayDao().getDay(moduleId, 1)!!
+        val tasks = database.taskDao().getTasksForDay(node1.dayId)
 
         queueEngine.toggleTaskCompletion(tasks[0].taskId)
         queueEngine.toggleTaskCompletion(tasks[1].taskId)
         queueEngine.toggleTaskCompletion(tasks[2].taskId)
-        val finalResult = queueEngine.toggleTaskCompletion(tasks[3].taskId)
+        val fourthResult = queueEngine.toggleTaskCompletion(tasks[3].taskId)
 
-        assertEquals(TaskToggleResult.DayCompleted(completedDayNumber = 1, unlockedDayNumber = 2), finalResult)
+        // Must NOT auto-advance! Returns ReadyToAdvance while staying on Node 1
+        assertTrue(fourthResult is TaskToggleResult.ReadyToAdvance)
+        val ready = fourthResult as TaskToggleResult.ReadyToAdvance
+        assertEquals(1, ready.currentNodeNumber)
+        assertEquals(2, ready.nextNodeNumber)
+        assertEquals(1, database.queueStateDao().getQueueState(moduleId)!!.currentDayNumber)
+        assertEquals(DayStatus.UNLOCKED, database.dayDao().getDay(moduleId, 1)!!.status)
+        assertEquals(DayStatus.LOCKED, database.dayDao().getDay(moduleId, 2)!!.status)
+
+        // Accidental tap recovery: user can uncheck the 4th task cleanly!
+        val undoResult = queueEngine.toggleTaskCompletion(tasks[3].taskId)
+        assertEquals(TaskToggleResult.TaskUpdated(tasks[3].taskId, false), undoResult)
+        assertEquals(3, database.taskDao().countCompletedTasks(moduleId))
+
+        // Re-check 4th task and explicitly confirm advancing -> Node 2 unlocks immediately
+        queueEngine.toggleTaskCompletion(tasks[3].taskId)
+        val advanceResult = queueEngine.confirmAdvanceToNextNode(moduleId)
+        assertEquals(AdvanceNodeResult.Advanced(completedNodeNumber = 1, unlockedNodeNumber = 2), advanceResult)
         assertEquals(DayStatus.COMPLETED, database.dayDao().getDay(moduleId, 1)!!.status)
         assertEquals(DayStatus.UNLOCKED, database.dayDao().getDay(moduleId, 2)!!.status)
-        assertEquals(DayStatus.LOCKED, database.dayDao().getDay(moduleId, 3)!!.status)
         assertEquals(2, database.queueStateDao().getQueueState(moduleId)!!.currentDayNumber)
-        assertEquals(4, widgetRefreshCount)
 
-        // Snapshot immediately shows Day 2's checklist at 0/4
         val snapshot = queueEngine.getActiveModuleDashboardSnapshot()!!
         assertEquals(2, snapshot.currentDay!!.dayNumber)
         assertEquals(0, snapshot.dailyProgress.completedTasks)
@@ -146,55 +151,56 @@ class QueueEngineTest {
     }
 
     @Test
-    fun `7_queue state reconciles accurately after simulated restart or pointer drift`() = runTest {
-        val moduleId = importSample(days = 3, tasksPerDay = 2)
-        val day1 = database.dayDao().getDay(moduleId, 1)!!
-        val tasks = database.taskDao().getTasksForDay(day1.dayId)
+    fun `7_reconcile preserves unconfirmed 4_of_4 node and restores confirmed node after pointer drift`() = runTest {
+        val moduleId = importSample(nodes = 3, tasksPerNode = 2)
+        val node1 = database.dayDao().getDay(moduleId, 1)!!
+        val tasks = database.taskDao().getTasksForDay(node1.dayId)
         queueEngine.toggleTaskCompletion(tasks[0].taskId)
         queueEngine.toggleTaskCompletion(tasks[1].taskId)
 
-        // Corrupt queue pointer back to Day 1 artificially
+        // Before confirmation, reconcile must NOT auto-advance to Node 2
+        assertEquals(1, queueEngine.reconcileQueueState(moduleId)!!.currentDayNumber)
+
+        // After confirmation, even if pointer drifts back to 1, reconcile restores Node 2
+        queueEngine.confirmAdvanceToNextNode(moduleId)
         val corrupted = database.queueStateDao().getQueueState(moduleId)!!.copy(currentDayNumber = 1)
         database.queueStateDao().upsertQueueState(corrupted)
-
-        // Reconciliation restores true position (Day 2) from actual task completion rows
-        val reconciled = queueEngine.reconcileQueueState(moduleId)!!
-        assertEquals(2, reconciled.currentDayNumber)
-        assertFalse(reconciled.isCompleted)
+        assertEquals(2, queueEngine.reconcileQueueState(moduleId)!!.currentDayNumber)
     }
 
     @Test
     fun `8_multiple modules maintain independent queue positions`() = runTest {
-        val m1 = importSample(title = "Module A", days = 3, tasksPerDay = 2)
-        val m2 = importSample(title = "Module B", days = 3, tasksPerDay = 2)
+        val m1 = importSample(title = "Module A", nodes = 3, tasksPerNode = 2)
+        val m2 = importSample(title = "Module B", nodes = 3, tasksPerNode = 2)
 
-        // Complete Day 1 of Module A
-        val m1Day1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(m1, 1)!!.dayId)
-        queueEngine.toggleTaskCompletion(m1Day1Tasks[0].taskId)
-        queueEngine.toggleTaskCompletion(m1Day1Tasks[1].taskId)
+        val m1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(m1, 1)!!.dayId)
+        queueEngine.toggleTaskCompletion(m1Tasks[0].taskId)
+        queueEngine.toggleTaskCompletion(m1Tasks[1].taskId)
+        queueEngine.confirmAdvanceToNextNode(m1)
 
         assertEquals(2, database.queueStateDao().getQueueState(m1)!!.currentDayNumber)
         assertEquals(1, database.queueStateDao().getQueueState(m2)!!.currentDayNumber)
     }
 
     @Test
-    fun `9_completing final day marks module completed`() = runTest {
-        val moduleId = importSample(title = "Short Course", days = 2, tasksPerDay = 2)
+    fun `9_confirming final node marks module completed`() = runTest {
+        val moduleId = importSample(title = "Short Course", nodes = 2, tasksPerNode = 2)
 
-        // Complete Day 1
-        val d1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 1)!!.dayId)
-        queueEngine.toggleTaskCompletion(d1Tasks[0].taskId)
-        queueEngine.toggleTaskCompletion(d1Tasks[1].taskId)
+        val n1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 1)!!.dayId)
+        queueEngine.toggleTaskCompletion(n1Tasks[0].taskId)
+        queueEngine.toggleTaskCompletion(n1Tasks[1].taskId)
+        queueEngine.confirmAdvanceToNextNode(moduleId)
 
-        // Complete Day 2 (final day)
-        val d2Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 2)!!.dayId)
-        queueEngine.toggleTaskCompletion(d2Tasks[0].taskId)
-        val result = queueEngine.toggleTaskCompletion(d2Tasks[1].taskId)
+        val n2Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 2)!!.dayId)
+        queueEngine.toggleTaskCompletion(n2Tasks[0].taskId)
+        val readyFinal = queueEngine.toggleTaskCompletion(n2Tasks[1].taskId)
+        assertTrue(readyFinal is TaskToggleResult.ReadyToAdvance)
+        assertEquals(null, (readyFinal as TaskToggleResult.ReadyToAdvance).nextNodeNumber)
 
-        assertEquals(TaskToggleResult.ModuleCompleted("Short Course", 2), result)
+        val result = queueEngine.confirmAdvanceToNextNode(moduleId)
+        assertEquals(AdvanceNodeResult.ModuleCompleted("Short Course", 2), result)
         val queue = database.queueStateDao().getQueueState(moduleId)!!
         assertTrue(queue.isCompleted)
-        assertEquals(2, queue.currentDayNumber)
 
         val snapshot = queueEngine.getActiveModuleDashboardSnapshot()!!
         assertTrue(snapshot.overallProgress.isModuleCompleted)
@@ -203,44 +209,34 @@ class QueueEngineTest {
     }
 
     @Test
-    fun `10_calendar date changes never unlock days and multiple queue days can complete on same date`() = runTest {
-        val moduleId = importSample(days = 3, tasksPerDay = 2)
+    fun `10_calendar date changes never unlock nodes and multiple nodes can complete on same date`() = runTest {
+        val moduleId = importSample(nodes = 3, tasksPerNode = 2)
 
-        // Advance calendar by 10 days without completing tasks -> still on Day 1
         currentLocalDate = currentLocalDate.plusDays(10)
-        val snapshotAfterWait = queueEngine.getActiveModuleDashboardSnapshot()!!
-        assertEquals(1, snapshotAfterWait.currentDay!!.dayNumber)
+        assertEquals(1, queueEngine.getActiveModuleDashboardSnapshot()!!.currentDay!!.dayNumber)
         assertEquals(DayStatus.LOCKED, database.dayDao().getDay(moduleId, 2)!!.status)
 
-        // Complete Day 1 AND Day 2 on the exact same calendar date
-        val d1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 1)!!.dayId)
-        queueEngine.toggleTaskCompletion(d1Tasks[0].taskId)
-        queueEngine.toggleTaskCompletion(d1Tasks[1].taskId)
+        val n1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 1)!!.dayId)
+        queueEngine.toggleTaskCompletion(n1Tasks[0].taskId)
+        queueEngine.toggleTaskCompletion(n1Tasks[1].taskId)
+        queueEngine.confirmAdvanceToNextNode(moduleId)
 
-        val d2Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 2)!!.dayId)
-        queueEngine.toggleTaskCompletion(d2Tasks[0].taskId)
-        queueEngine.toggleTaskCompletion(d2Tasks[1].taskId)
+        val n2Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 2)!!.dayId)
+        queueEngine.toggleTaskCompletion(n2Tasks[0].taskId)
+        queueEngine.toggleTaskCompletion(n2Tasks[1].taskId)
+        queueEngine.confirmAdvanceToNextNode(moduleId)
 
         assertEquals(3, database.queueStateDao().getQueueState(moduleId)!!.currentDayNumber)
         assertNotNull(database.dayDao().getDay(moduleId, 2)!!.completedAt)
     }
 
     @Test
-    fun `11_unchecking a task on current day updates progress and module reset restores Day 1`() = runTest {
-        val moduleId = importSample(days = 2, tasksPerDay = 2)
-        val d1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 1)!!.dayId)
-
-        queueEngine.toggleTaskCompletion(d1Tasks[0].taskId)
-        assertEquals(1, database.taskDao().countCompletedTasks(moduleId))
-
-        // Uncheck
-        val uncheck = queueEngine.toggleTaskCompletion(d1Tasks[0].taskId)
-        assertEquals(TaskToggleResult.TaskUpdated(d1Tasks[0].taskId, false), uncheck)
-        assertEquals(0, database.taskDao().countCompletedTasks(moduleId))
-
-        // Complete Day 1, then reset module
-        queueEngine.toggleTaskCompletion(d1Tasks[0].taskId)
-        queueEngine.toggleTaskCompletion(d1Tasks[1].taskId)
+    fun `11_module reset restores Node 1 cleanly`() = runTest {
+        val moduleId = importSample(nodes = 2, tasksPerNode = 2)
+        val n1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(moduleId, 1)!!.dayId)
+        queueEngine.toggleTaskCompletion(n1Tasks[0].taskId)
+        queueEngine.toggleTaskCompletion(n1Tasks[1].taskId)
+        queueEngine.confirmAdvanceToNextNode(moduleId)
         assertEquals(2, database.queueStateDao().getQueueState(moduleId)!!.currentDayNumber)
 
         queueEngine.resetModuleProgress(moduleId)

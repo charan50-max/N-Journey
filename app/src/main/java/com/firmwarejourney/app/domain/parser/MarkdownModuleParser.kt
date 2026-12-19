@@ -26,13 +26,13 @@ class MarkdownModuleParser {
 
         private val MODULE_HEADING_REGEX = Regex("""^#\s+(?:Module\s*:\s*)?(.+)$""", RegexOption.IGNORE_CASE)
         private val DESCRIPTION_META_REGEX = Regex("""^>\s*Description\s*:\s*(.*)$""", RegexOption.IGNORE_CASE)
-        private val TOTAL_DAYS_META_REGEX = Regex("""^>\s*Total\s+Days\s*:\s*(.*)$""", RegexOption.IGNORE_CASE)
+        private val TOTAL_DAYS_META_REGEX = Regex("""^>\s*Total\s+(?:Nodes|Days)\s*:\s*(.*)$""", RegexOption.IGNORE_CASE)
         private val CONTINUATION_QUOTE_REGEX = Regex("""^>\s*(.+)$""")
 
-        // Matches "## Day <number> [separator] <title>" or catches malformed "## Day ..." headings
-        private val DAY_HEADING_PREFIX_REGEX = Regex("""^##\s+Day\b(.*)$""", RegexOption.IGNORE_CASE)
+        // Matches "## Node <number> [separator] <title>" or legacy "## Day <number> [separator] <title>"
+        private val DAY_HEADING_PREFIX_REGEX = Regex("""^##\s+(?:Node|Day)\b(.*)$""", RegexOption.IGNORE_CASE)
         private val DAY_HEADING_FULL_REGEX = Regex(
-            """^##\s+Day\s+(\d+)\s*(?:[—–:\-|]\s*)(.+)$""",
+            """^##\s+(?:Node|Day)\s+(\d+)\s*(?:[—–:\-|]\s*)(.+)$""",
             RegexOption.IGNORE_CASE
         )
 

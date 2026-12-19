@@ -64,10 +64,11 @@ class BackupManagerTest {
         val parsed = parser.parse(md, "embedded.md") as ParseResult.Success
         val module = repository.importParsedModule(parsed)
 
-        // Complete Day 1 so queue advances to Day 2 and logs 2 completion events
+        // Complete Node 1 and confirm advancing so queue advances to Node 2 and logs 2 completion events
         val d1Tasks = database.taskDao().getTasksForDay(database.dayDao().getDay(module.moduleId, 1)!!.dayId)
         queueEngine.toggleTaskCompletion(d1Tasks[0].taskId)
         queueEngine.toggleTaskCompletion(d1Tasks[1].taskId)
+        queueEngine.confirmAdvanceToNextNode(module.moduleId)
 
         val backupJson = backupManager.createBackupJson()
 

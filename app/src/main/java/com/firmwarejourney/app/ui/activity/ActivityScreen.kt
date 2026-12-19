@@ -78,7 +78,7 @@ fun ActivityScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             StatTile(
-                                label = "Completed Days",
+                                label = "Completed Nodes",
                                 value = "${overall.completedDays} / ${overall.totalDays}",
                                 modifier = Modifier.weight(1f)
                             )
@@ -94,8 +94,8 @@ fun ActivityScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             StatTile(
-                                label = "Current Queue Day",
-                                value = if (overall.isModuleCompleted) "Done" else "Day ${overall.currentDayNumber}",
+                                label = "Current Queue Node",
+                                value = if (overall.isModuleCompleted) "Done" else "Node ${overall.currentDayNumber}",
                                 modifier = Modifier.weight(1f)
                             )
                             StatTile(

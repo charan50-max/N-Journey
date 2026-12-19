@@ -60,7 +60,7 @@ fun WelcomeScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "Import a local Markdown (.md) roadmap to create your offline sequential learning queue. Complete all tasks in a day to unlock the next.",
+            text = "Import a local Markdown (.md) roadmap to create your self-paced offline learning queue. Complete all tasks in a node, then proceed to unlock the next.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

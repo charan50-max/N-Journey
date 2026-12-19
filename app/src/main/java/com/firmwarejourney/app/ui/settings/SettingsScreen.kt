@@ -126,7 +126,7 @@ fun SettingsScreen(
             item {
                 SettingsCard(title = "Reset Progress") {
                     Text(
-                        text = "Restart \"$activeModuleName\" from Day 1 with all tasks unchecked.",
+                        text = "Restart \"$activeModuleName\" from Node 1 with all tasks unchecked.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -169,7 +169,7 @@ fun SettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "This resets all tasks to unchecked and returns the queue to Day 1. Other modules are unaffected."
+                        "This resets all tasks to unchecked and returns the queue to Node 1. Other modules are unaffected."
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(

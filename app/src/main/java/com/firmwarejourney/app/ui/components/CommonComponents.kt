@@ -198,17 +198,17 @@ fun ImportPreviewDialog(
                     )
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                PreviewMetricRow("Total Days", String.format(Locale.US, "%,d", preview.totalDays))
+                PreviewMetricRow("Total Nodes", String.format(Locale.US, "%,d", preview.totalDays))
                 PreviewMetricRow("Total Tasks", String.format(Locale.US, "%,d", preview.totalTasks))
-                PreviewMetricRow("Max Tasks / Day", "${preview.maxTasksPerDay}")
+                PreviewMetricRow("Max Tasks / Node", "${preview.maxTasksPerDay}")
                 PreviewMetricRow("Markdown Validation", "PASSED", highlight = true)
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Text(
-                    text = "First Day: ${preview.firstDayTitle}",
+                    text = "First Node: ${preview.firstDayTitle}",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "Last Day: ${preview.lastDayTitle}",
+                    text = "Last Node: ${preview.lastDayTitle}",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(

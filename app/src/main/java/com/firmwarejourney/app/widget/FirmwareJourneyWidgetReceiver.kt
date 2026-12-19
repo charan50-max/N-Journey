@@ -32,7 +32,9 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TOGGLE_TASK = "com.firmwarejourney.app.widget.ACTION_TOGGLE_TASK"
+        const val ACTION_ADVANCE_NODE = "com.firmwarejourney.app.widget.ACTION_ADVANCE_NODE"
         const val EXTRA_TASK_ID = "extra_task_id"
+        const val EXTRA_MODULE_ID = "extra_module_id"
 
         private val TASK_ROW_IDS = intArrayOf(
             R.id.task_row_1,
@@ -110,7 +112,7 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
                 )
                 views.setTextViewText(
                     R.id.widget_state_subtitle,
-                    "Module Completed • 100% (${dashboard.overallProgress.totalDays} days, ${dashboard.overallProgress.totalTasks} tasks)"
+                    "Module Completed • 100% (${dashboard.overallProgress.totalDays} nodes, ${dashboard.overallProgress.totalTasks} tasks)"
                 )
                 views.setOnClickPendingIntent(R.id.widget_state_container, openAppPendingIntent)
                 return views
@@ -131,23 +133,48 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
             )
             views.setTextViewText(
                 R.id.widget_day_badge,
-                "DAY ${overall.currentDayNumber}/${overall.totalDays}"
+                "NODE ${overall.currentDayNumber}/${overall.totalDays}"
             )
             views.setProgressBar(R.id.widget_daily_progress, 100, dailyPercent, false)
             views.setTextViewText(
                 R.id.widget_daily_count,
                 "${daily.completedTasks}/${daily.totalTasks} • $dailyPercent%"
             )
-            views.setTextViewText(
-                R.id.widget_overall_text,
-                "Overall $overallPctText (${overall.completedTasks}/${overall.totalTasks})"
-            )
-            views.setProgressBar(R.id.widget_overall_progress, 1000, overallPermille, false)
 
-            // Header, daily progress bar, and footer open J-map
+            val allCurrentTasksChecked = daily.totalTasks > 0 && daily.completedTasks == daily.totalTasks
+            if (allCurrentTasksChecked) {
+                views.setViewVisibility(R.id.widget_footer, View.GONE)
+                views.setViewVisibility(R.id.widget_proceed_button, View.VISIBLE)
+                val isFinalNode = overall.currentDayNumber >= overall.totalDays
+                views.setTextViewText(
+                    R.id.widget_proceed_button,
+                    if (isFinalNode) "Complete Module ✓" else "Proceed to Node ${overall.currentDayNumber + 1} →"
+                )
+                val advanceIntent = Intent(context, FirmwareJourneyWidgetReceiver::class.java).apply {
+                    action = ACTION_ADVANCE_NODE
+                    putExtra(EXTRA_MODULE_ID, dashboard.module.moduleId)
+                }
+                val advancePendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    appWidgetId * 100 + 99,
+                    advanceIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_proceed_button, advancePendingIntent)
+            } else {
+                views.setViewVisibility(R.id.widget_proceed_button, View.GONE)
+                views.setViewVisibility(R.id.widget_footer, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.widget_overall_text,
+                    "Overall $overallPctText (${overall.completedTasks}/${overall.totalTasks})"
+                )
+                views.setProgressBar(R.id.widget_overall_progress, 1000, overallPermille, false)
+                views.setOnClickPendingIntent(R.id.widget_footer, openAppPendingIntent)
+            }
+
+            // Header and daily progress bar open J-map
             views.setOnClickPendingIntent(R.id.widget_header, openAppPendingIntent)
             views.setOnClickPendingIntent(R.id.widget_daily_progress_row, openAppPendingIntent)
-            views.setOnClickPendingIntent(R.id.widget_footer, openAppPendingIntent)
 
             // Bind up to 4 interactive task rows
             val tasks = dashboard.currentDayTasks.take(4)
@@ -218,6 +245,18 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
                 try {
                     val app = context.applicationContext as? FirmwareJourneyApp
                     app?.container?.queueEngine?.toggleTaskCompletion(taskId)
+                    updateAllWidgets(context)
+                } finally {
+                    pendingResult.finish()
+                }
+            }
+        } else if (intent.action == ACTION_ADVANCE_NODE) {
+            val moduleId = intent.getStringExtra(EXTRA_MODULE_ID) ?: return
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val app = context.applicationContext as? FirmwareJourneyApp
+                    app?.container?.queueEngine?.confirmAdvanceToNextNode(moduleId)
                     updateAllWidgets(context)
                 } finally {
                     pendingResult.finish()

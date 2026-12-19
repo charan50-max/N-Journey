@@ -16,6 +16,7 @@ import com.firmwarejourney.app.domain.model.ContributionCell
 import com.firmwarejourney.app.domain.model.ModuleSummary
 import com.firmwarejourney.app.domain.parser.ParseResult
 import com.firmwarejourney.app.domain.parser.ParseValidationError
+import com.firmwarejourney.app.domain.queue.AdvanceNodeResult
 import com.firmwarejourney.app.domain.queue.TaskToggleResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +88,9 @@ class MainViewModel(
 
     private val _restoreDialogState = MutableStateFlow<RestoreBackupDialogState>(RestoreBackupDialogState.Idle)
     val restoreDialogState: StateFlow<RestoreBackupDialogState> = _restoreDialogState.asStateFlow()
+
+    private val _advancePromptState = MutableStateFlow<TaskToggleResult.ReadyToAdvance?>(null)
+    val advancePromptState: StateFlow<TaskToggleResult.ReadyToAdvance?> = _advancePromptState.asStateFlow()
 
     fun exportBackupToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
@@ -185,7 +189,7 @@ class MainViewModel(
                 }
                 container.widgetRefreshCallback.refreshAllWidgets()
                 _importDialogState.value = ImportDialogState.Idle
-                _snackbarMessages.tryEmit("Imported \"${imported.name}\" (${imported.totalDays} days).")
+                _snackbarMessages.tryEmit("Imported \"${imported.name}\" (${imported.totalDays} nodes).")
             } catch (e: Exception) {
                 _importDialogState.value = ImportDialogState.Error(
                     listOf(
@@ -204,18 +208,59 @@ class MainViewModel(
     fun toggleTask(taskId: String) {
         viewModelScope.launch {
             when (val res = container.queueEngine.toggleTaskCompletion(taskId)) {
-                is TaskToggleResult.DayCompleted -> {
-                    _snackbarMessages.tryEmit(
-                        "Day ${res.completedDayNumber} completed. Day ${res.unlockedDayNumber} unlocked!"
-                    )
+                is TaskToggleResult.ReadyToAdvance -> {
+                    _advancePromptState.value = res
                 }
-                is TaskToggleResult.ModuleCompleted -> {
-                    _snackbarMessages.tryEmit(
-                        "Module \"${res.moduleName}\" completed (${res.totalDays} days)!"
-                    )
+                is TaskToggleResult.TaskUpdated -> {
+                    // If user unchecked a task, clear any pending advance prompt
+                    if (!res.isCompleted) {
+                        _advancePromptState.value = null
+                    }
                 }
-                is TaskToggleResult.TaskUpdated,
                 is TaskToggleResult.Ignored -> Unit
+            }
+        }
+    }
+
+    fun requestAdvanceFromButton() {
+        val dashboard = activeDashboard.value ?: return
+        if (dashboard.dailyProgress.totalTasks > 0 &&
+            dashboard.dailyProgress.completedTasks == dashboard.dailyProgress.totalTasks &&
+            !dashboard.overallProgress.isModuleCompleted
+        ) {
+            val currentNum = dashboard.overallProgress.currentDayNumber
+            val nextNum = if (currentNum < dashboard.overallProgress.totalDays) currentNum + 1 else null
+            _advancePromptState.value = TaskToggleResult.ReadyToAdvance(
+                moduleId = dashboard.module.moduleId,
+                currentNodeNumber = currentNum,
+                nextNodeNumber = nextNum,
+                moduleName = dashboard.module.name
+            )
+        }
+    }
+
+    fun dismissAdvancePrompt() {
+        _advancePromptState.value = null
+    }
+
+    fun confirmAdvanceToNextNode() {
+        val prompt = _advancePromptState.value ?: return
+        viewModelScope.launch {
+            _advancePromptState.value = null
+            when (val res = container.queueEngine.confirmAdvanceToNextNode(prompt.moduleId)) {
+                is AdvanceNodeResult.Advanced -> {
+                    _snackbarMessages.tryEmit(
+                        "Node ${res.completedNodeNumber} completed. Node ${res.unlockedNodeNumber} unlocked!"
+                    )
+                }
+                is AdvanceNodeResult.ModuleCompleted -> {
+                    _snackbarMessages.tryEmit(
+                        "Module \"${res.moduleName}\" completed (${res.totalNodes} nodes)!"
+                    )
+                }
+                is AdvanceNodeResult.NotReady -> {
+                    _snackbarMessages.tryEmit(res.reason)
+                }
             }
         }
     }
@@ -251,7 +296,7 @@ class MainViewModel(
                 moduleId = active.moduleId,
                 clearContributionHistory = clearContributionHistory
             )
-            _snackbarMessages.tryEmit("Reset \"${active.name}\" back to Day 1.")
+            _snackbarMessages.tryEmit("Reset \"${active.name}\" back to Node 1.")
         }
     }
 

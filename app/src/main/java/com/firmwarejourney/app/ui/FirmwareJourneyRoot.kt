@@ -71,6 +71,7 @@ fun FirmwareJourneyRoot(
     val importDialogState by viewModel.importDialogState.collectAsStateWithLifecycle()
     val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
     val restoreDialogState by viewModel.restoreDialogState.collectAsStateWithLifecycle()
+    val advancePromptState by viewModel.advancePromptState.collectAsStateWithLifecycle()
     var showTemplateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -156,6 +157,7 @@ fun FirmwareJourneyRoot(
                     completedDays = completedDays,
                     selectedCompletedDayTasks = selectedCompletedDayTasks,
                     onToggleTask = viewModel::toggleTask,
+                    onProceedToNextNode = viewModel::requestAdvanceFromButton,
                     onCreateModuleClick = launchMarkdownPicker,
                     onOpenTemplateClick = { showTemplateDialog = true },
                     onOpenCompletedDay = viewModel::openCompletedDayDetails,
@@ -258,6 +260,38 @@ fun FirmwareJourneyRoot(
         TemplateAndPromptDialog(
             onDismiss = { showTemplateDialog = false },
             onCopied = { msg -> viewModel.emitMessage(msg) }
+        )
+    }
+
+    advancePromptState?.let { prompt ->
+        val next = prompt.nextNodeNumber
+        AlertDialog(
+            onDismissRequest = viewModel::dismissAdvancePrompt,
+            title = {
+                Text(
+                    if (next != null) "Node ${prompt.currentNodeNumber} Complete!"
+                    else "Final Node Complete!"
+                )
+            },
+            text = {
+                Text(
+                    if (next != null) {
+                        "All tasks in Node ${prompt.currentNodeNumber} are checked. Do you want to proceed to Node $next? If you tapped by accident, choose Stay Here to uncheck a task."
+                    } else {
+                        "All tasks in the final node of \"${prompt.moduleName}\" are checked. Mark this module as completed?"
+                    }
+                )
+            },
+            confirmButton = {
+                Button(onClick = viewModel::confirmAdvanceToNextNode) {
+                    Text(if (next != null) "Proceed to Node $next" else "Complete Module")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissAdvancePrompt) {
+                    Text("Stay Here")
+                }
+            }
         )
     }
 }

@@ -43,7 +43,7 @@
             android:paddingTop="2dp"
             android:paddingEnd="8dp"
             android:paddingBottom="2dp"
-            android:text="DAY 1/365"
+            android:text="NODE 1/365"
             android:textColor="#34D399"
             android:textSize="11sp"
             android:textStyle="bold" />

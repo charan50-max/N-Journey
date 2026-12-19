@@ -104,7 +104,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
-                android:text="DAY 1/5"
+                android:text="NODE 1/5"
                 android:textColor="#34D399"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -273,6 +273,23 @@
                     android:textSize="12.5sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Explicit Proceed to Next Node action bar (shown only when all tasks in current Node are checked) -->
+        <TextView
+            android:id="@+id/widget_proceed_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/widget_day_pill"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:text="Proceed to Node 2 →"
+            android:textColor="#34D399"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Overall Progress Footer -->
         <LinearLayout

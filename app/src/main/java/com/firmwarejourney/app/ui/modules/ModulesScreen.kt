@@ -136,7 +136,7 @@ fun ModulesScreen(
             title = { Text("Delete Module?") },
             text = {
                 Text(
-                    "Delete \"${target.module.name}\" and all of its local days and progress? Other modules will not be affected."
+                    "Delete \"${target.module.name}\" and all of its local nodes and progress? Other modules will not be affected."
                 )
             },
             confirmButton = {
@@ -201,7 +201,7 @@ private fun ModuleCard(
                         text = buildString {
                             if (isActive) append("ACTIVE • ")
                             append(stateLabel)
-                            append(" • Day ${summary.currentDayNumber}/${summary.module.totalDays}")
+                            append(" • Node ${summary.currentDayNumber}/${summary.module.totalDays}")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isActive) {
@@ -233,7 +233,7 @@ private fun ModuleCard(
 
             AnimatedProgressBar(
                 fraction = summary.overallFraction,
-                label = "${summary.completedDays}/${summary.module.totalDays} days • ${summary.completedTasks}/${summary.module.totalTasks} tasks",
+                label = "${summary.completedDays}/${summary.module.totalDays} nodes • ${summary.completedTasks}/${summary.module.totalTasks} tasks",
                 trailingText = String.format(Locale.US, "%.1f%%", summary.overallPercentage)
             )
 

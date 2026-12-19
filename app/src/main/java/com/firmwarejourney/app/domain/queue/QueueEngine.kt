@@ -18,19 +18,31 @@ import java.util.UUID
 
 sealed interface TaskToggleResult {
     data class TaskUpdated(val taskId: String, val isCompleted: Boolean) : TaskToggleResult
-    data class DayCompleted(val completedDayNumber: Int, val unlockedDayNumber: Int) : TaskToggleResult
-    data class ModuleCompleted(val moduleName: String, val totalDays: Int) : TaskToggleResult
+    data class ReadyToAdvance(
+        val moduleId: String,
+        val currentNodeNumber: Int,
+        val nextNodeNumber: Int?,
+        val moduleName: String
+    ) : TaskToggleResult
     data class Ignored(val reason: String) : TaskToggleResult
+}
+
+sealed interface AdvanceNodeResult {
+    data class Advanced(val completedNodeNumber: Int, val unlockedNodeNumber: Int) : AdvanceNodeResult
+    data class ModuleCompleted(val moduleName: String, val totalNodes: Int) : AdvanceNodeResult
+    data class NotReady(val reason: String) : AdvanceNodeResult
 }
 
 /**
  * Core sequential learning queue engine backed directly by Room transactions.
  *
  * Rules:
- * - Only the current queue day's tasks are interactive.
- * - Future days remain locked; calendar dates never unlock days.
- * - Completing ALL tasks in the current day immediately marks the day completed
- *   and unlocks the next day (or marks the module completed after the final day).
+ * - Only the current queue Node's tasks are interactive.
+ * - Future Nodes remain locked; calendar dates never unlock Nodes.
+ * - Checking the final task of a Node does NOT auto-advance, protecting against
+ *   accidental taps so the user can uncheck if needed.
+ * - Once all tasks in the current Node are checked, the user explicitly confirms
+ *   advancing to unlock the next Node (or complete the module).
  * - Every false -> true transition logs a CompletionEventEntity for the contribution graph.
  */
 class QueueEngine(
@@ -49,6 +61,9 @@ class QueueEngine(
     /**
      * Validates and reconciles the stored queue pointer against actual task completion
      * rows in Room so queue state can never drift out of sync.
+     *
+     * Note: A Node whose tasks are all checked stays UNLOCKED (awaiting explicit user
+     * confirmation to proceed) unless it was already marked COMPLETED.
      */
     suspend fun reconcileQueueState(moduleId: String): QueueStateEntity? {
         return database.withTransaction {
@@ -57,47 +72,47 @@ class QueueEngine(
     }
 
     private suspend fun reconcileQueueStateLocked(moduleId: String): QueueStateEntity? {
-        val module = moduleDao.getModuleById(moduleId) ?: return null
-        val days = dayDao.getDaysForModule(moduleId)
-        if (days.isEmpty()) return null
+        if (moduleDao.getModuleById(moduleId) == null) return null
+        val nodes = dayDao.getDaysForModule(moduleId)
+        if (nodes.isEmpty()) return null
 
-        val tasksByDay = taskDao.getTasksForModule(moduleId).groupBy { it.dayId }
+        val tasksByNode = taskDao.getTasksForModule(moduleId).groupBy { it.dayId }
         val now = clock()
 
-        var firstIncompleteDayNumber: Int? = null
-        for (day in days) {
-            val dayTasks = tasksByDay[day.dayId].orEmpty()
-            val allDone = dayTasks.isNotEmpty() && dayTasks.all { it.isCompleted }
-            if (firstIncompleteDayNumber == null) {
-                if (allDone) {
-                    if (day.status != DayStatus.COMPLETED) {
-                        dayDao.updateDayStatus(day.dayId, DayStatus.COMPLETED, day.completedAt ?: now)
-                    }
+        var activeNodeNumber: Int? = null
+        for (node in nodes) {
+            val nodeTasks = tasksByNode[node.dayId].orEmpty()
+            val allDone = nodeTasks.isNotEmpty() && nodeTasks.all { it.isCompleted }
+            if (activeNodeNumber == null) {
+                if (allDone && node.status == DayStatus.COMPLETED) {
+                    // Confirmed completed node
+                    continue
                 } else {
-                    firstIncompleteDayNumber = day.dayNumber
-                    if (day.status != DayStatus.UNLOCKED) {
-                        dayDao.updateDayStatus(day.dayId, DayStatus.UNLOCKED, null)
+                    // Either incomplete OR 4/4 waiting for explicit "Proceed" confirmation
+                    activeNodeNumber = node.dayNumber
+                    if (node.status != DayStatus.UNLOCKED) {
+                        dayDao.updateDayStatus(node.dayId, DayStatus.UNLOCKED, null)
                     }
                 }
             } else {
-                if (day.status != DayStatus.LOCKED) {
-                    dayDao.updateDayStatus(day.dayId, DayStatus.LOCKED, null)
+                if (node.status != DayStatus.LOCKED) {
+                    dayDao.updateDayStatus(node.dayId, DayStatus.LOCKED, null)
                 }
             }
         }
 
         val existing = queueStateDao.getQueueState(moduleId)
-        val reconciled = if (firstIncompleteDayNumber == null) {
+        val reconciled = if (activeNodeNumber == null) {
             QueueStateEntity(
                 moduleId = moduleId,
-                currentDayNumber = days.last().dayNumber,
+                currentDayNumber = nodes.last().dayNumber,
                 isCompleted = true,
                 lastUpdatedAt = existing?.lastUpdatedAt ?: now
             )
         } else {
             QueueStateEntity(
                 moduleId = moduleId,
-                currentDayNumber = firstIncompleteDayNumber,
+                currentDayNumber = activeNodeNumber,
                 isCompleted = false,
                 lastUpdatedAt = existing?.lastUpdatedAt ?: now
             )
@@ -113,9 +128,11 @@ class QueueEngine(
     }
 
     /**
-     * Toggles a task's completion status inside a Room transaction, records a completion
-     * event on false -> true transitions, advances the queue when all tasks in the current
-     * day are completed, and refreshes all widget instances.
+     * Toggles a task's completion status inside a Room transaction and records a completion
+     * event on false -> true transitions.
+     *
+     * When all tasks in the current Node become checked, returns [TaskToggleResult.ReadyToAdvance]
+     * without auto-advancing so the user can confirm or undo an accidental tap.
      */
     suspend fun toggleTaskCompletion(taskId: String): TaskToggleResult {
         val result = database.withTransaction {
@@ -131,12 +148,12 @@ class QueueEngine(
                 return@withTransaction TaskToggleResult.Ignored("Module is already completed.")
             }
 
-            val currentDay = dayDao.getDay(module.moduleId, queue.currentDayNumber)
-                ?: return@withTransaction TaskToggleResult.Ignored("Current day not found.")
+            val currentNode = dayDao.getDay(module.moduleId, queue.currentDayNumber)
+                ?: return@withTransaction TaskToggleResult.Ignored("Current node not found.")
 
-            if (task.dayId != currentDay.dayId) {
+            if (task.dayId != currentNode.dayId) {
                 return@withTransaction TaskToggleResult.Ignored(
-                    "Only tasks in the current unlocked day (Day ${queue.currentDayNumber}) can be toggled."
+                    "Only tasks in the current unlocked node (Node ${queue.currentDayNumber}) can be toggled."
                 )
             }
 
@@ -160,45 +177,20 @@ class QueueEngine(
                 )
             }
 
-            val updatedTasks = taskDao.getTasksForDay(currentDay.dayId)
-            val isDayComplete = updatedTasks.isNotEmpty() && updatedTasks.all { it.isCompleted }
+            queueStateDao.upsertQueueState(queue.copy(lastUpdatedAt = now))
 
-            if (isDayComplete) {
-                dayDao.updateDayStatus(currentDay.dayId, DayStatus.COMPLETED, now)
-                val nextDayNumber = currentDay.dayNumber + 1
-                val nextDay = dayDao.getDay(module.moduleId, nextDayNumber)
-                if (nextDay != null) {
-                    dayDao.updateDayStatus(nextDay.dayId, DayStatus.UNLOCKED, null)
-                    queueStateDao.upsertQueueState(
-                        QueueStateEntity(
-                            moduleId = module.moduleId,
-                            currentDayNumber = nextDayNumber,
-                            isCompleted = false,
-                            lastUpdatedAt = now
-                        )
-                    )
-                    TaskToggleResult.DayCompleted(
-                        completedDayNumber = currentDay.dayNumber,
-                        unlockedDayNumber = nextDayNumber
-                    )
-                } else {
-                    queueStateDao.upsertQueueState(
-                        QueueStateEntity(
-                            moduleId = module.moduleId,
-                            currentDayNumber = currentDay.dayNumber,
-                            isCompleted = true,
-                            lastUpdatedAt = now
-                        )
-                    )
-                    TaskToggleResult.ModuleCompleted(
-                        moduleName = module.name,
-                        totalDays = module.totalDays
-                    )
-                }
-            } else {
-                queueStateDao.upsertQueueState(
-                    queue.copy(lastUpdatedAt = now)
+            val updatedTasks = taskDao.getTasksForDay(currentNode.dayId)
+            val allChecked = updatedTasks.isNotEmpty() && updatedTasks.all { it.isCompleted }
+
+            if (allChecked && newCompleted) {
+                val nextNode = dayDao.getDay(module.moduleId, currentNode.dayNumber + 1)
+                TaskToggleResult.ReadyToAdvance(
+                    moduleId = module.moduleId,
+                    currentNodeNumber = currentNode.dayNumber,
+                    nextNodeNumber = nextNode?.dayNumber,
+                    moduleName = module.name
                 )
+            } else {
                 TaskToggleResult.TaskUpdated(
                     taskId = task.taskId,
                     isCompleted = newCompleted
@@ -213,7 +205,71 @@ class QueueEngine(
     }
 
     /**
-     * Explicit confirmation-protected reset of an entire module back to Day 1.
+     * Explicitly advances the queue from the current Node to the next Node (or completes
+     * the module on the final Node) after the user confirms.
+     */
+    suspend fun confirmAdvanceToNextNode(moduleId: String): AdvanceNodeResult {
+        val result = database.withTransaction {
+            val module = moduleDao.getModuleById(moduleId)
+                ?: return@withTransaction AdvanceNodeResult.NotReady("Module not found.")
+            val queue = reconcileQueueStateLocked(moduleId)
+                ?: return@withTransaction AdvanceNodeResult.NotReady("Queue state unavailable.")
+            if (queue.isCompleted) {
+                return@withTransaction AdvanceNodeResult.NotReady("Module is already completed.")
+            }
+
+            val currentNode = dayDao.getDay(moduleId, queue.currentDayNumber)
+                ?: return@withTransaction AdvanceNodeResult.NotReady("Current node not found.")
+            val tasks = taskDao.getTasksForDay(currentNode.dayId)
+            if (tasks.isEmpty() || !tasks.all { it.isCompleted }) {
+                return@withTransaction AdvanceNodeResult.NotReady(
+                    "Complete all tasks in Node ${currentNode.dayNumber} before proceeding."
+                )
+            }
+
+            val now = clock()
+            dayDao.updateDayStatus(currentNode.dayId, DayStatus.COMPLETED, now)
+
+            val nextNodeNumber = currentNode.dayNumber + 1
+            val nextNode = dayDao.getDay(moduleId, nextNodeNumber)
+            if (nextNode != null) {
+                dayDao.updateDayStatus(nextNode.dayId, DayStatus.UNLOCKED, null)
+                queueStateDao.upsertQueueState(
+                    QueueStateEntity(
+                        moduleId = moduleId,
+                        currentDayNumber = nextNodeNumber,
+                        isCompleted = false,
+                        lastUpdatedAt = now
+                    )
+                )
+                AdvanceNodeResult.Advanced(
+                    completedNodeNumber = currentNode.dayNumber,
+                    unlockedNodeNumber = nextNodeNumber
+                )
+            } else {
+                queueStateDao.upsertQueueState(
+                    QueueStateEntity(
+                        moduleId = moduleId,
+                        currentDayNumber = currentNode.dayNumber,
+                        isCompleted = true,
+                        lastUpdatedAt = now
+                    )
+                )
+                AdvanceNodeResult.ModuleCompleted(
+                    moduleName = module.name,
+                    totalNodes = module.totalDays
+                )
+            }
+        }
+
+        if (result !is AdvanceNodeResult.NotReady) {
+            widgetRefreshCallback.refreshAllWidgets()
+        }
+        return result
+    }
+
+    /**
+     * Explicit confirmation-protected reset of an entire module back to Node 1.
      */
     suspend fun resetModuleProgress(
         moduleId: String,
@@ -239,10 +295,6 @@ class QueueEngine(
         widgetRefreshCallback.refreshAllWidgets()
     }
 
-    /**
-     * Reactive dashboard stream for the currently active module, calculated
-     * live from Room database records.
-     */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeActiveModuleDashboard(): Flow<ActiveModuleDashboard?> {
         return moduleDao.observeActiveModule().flatMapLatest { activeModule ->
@@ -250,11 +302,11 @@ class QueueEngine(
                 flowOf(null)
             } else {
                 queueStateDao.observeQueueState(activeModule.moduleId).flatMapLatest { queueState ->
-                    val currentDayNum = queueState?.currentDayNumber ?: 1
+                    val currentNodeNum = queueState?.currentDayNumber ?: 1
                     val isModuleCompleted = queueState?.isCompleted ?: false
-                    dayDao.observeDay(activeModule.moduleId, currentDayNum).flatMapLatest { currentDay ->
-                        val tasksFlow = if (currentDay != null) {
-                            taskDao.observeTasksForDay(currentDay.dayId)
+                    dayDao.observeDay(activeModule.moduleId, currentNodeNum).flatMapLatest { currentNode ->
+                        val tasksFlow = if (currentNode != null) {
+                            taskDao.observeTasksForDay(currentNode.dayId)
                         } else {
                             flowOf(emptyList())
                         }
@@ -262,23 +314,23 @@ class QueueEngine(
                             tasksFlow,
                             dayDao.observeCompletedDayCount(activeModule.moduleId),
                             taskDao.observeCompletedTaskCount(activeModule.moduleId)
-                        ) { currentDayTasks, completedDays, completedTasks ->
-                            val dailyCompleted = currentDayTasks.count { it.isCompleted }
-                            val dailyTotal = currentDayTasks.size
+                        ) { currentNodeTasks, completedNodes, completedTasks ->
+                            val nodeCompleted = currentNodeTasks.count { it.isCompleted }
+                            val nodeTotal = currentNodeTasks.size
                             ActiveModuleDashboard(
                                 module = activeModule,
-                                currentDay = currentDay,
-                                currentDayTasks = currentDayTasks,
+                                currentDay = currentNode,
+                                currentDayTasks = currentNodeTasks,
                                 dailyProgress = DailyProgress(
-                                    completedTasks = dailyCompleted,
-                                    totalTasks = dailyTotal
+                                    completedTasks = nodeCompleted,
+                                    totalTasks = nodeTotal
                                 ),
                                 overallProgress = OverallProgress(
-                                    completedDays = completedDays,
+                                    completedDays = completedNodes,
                                     totalDays = activeModule.totalDays,
                                     completedTasks = completedTasks,
                                     totalTasks = activeModule.totalTasks,
-                                    currentDayNumber = currentDayNum,
+                                    currentDayNumber = currentNodeNum,
                                     isModuleCompleted = isModuleCompleted
                                 )
                             )
@@ -289,31 +341,28 @@ class QueueEngine(
         }
     }
 
-    /**
-     * Synchronous snapshot for home-screen widget rendering from the exact same Room DB.
-     */
     suspend fun getActiveModuleDashboardSnapshot(): ActiveModuleDashboard? {
         val activeModule = moduleDao.getActiveModule() ?: return null
         val queue = reconcileQueueState(activeModule.moduleId) ?: return null
-        val currentDay = dayDao.getDay(activeModule.moduleId, queue.currentDayNumber)
-        val currentDayTasks = if (currentDay != null) {
-            taskDao.getTasksForDay(currentDay.dayId)
+        val currentNode = dayDao.getDay(activeModule.moduleId, queue.currentDayNumber)
+        val currentNodeTasks = if (currentNode != null) {
+            taskDao.getTasksForDay(currentNode.dayId)
         } else {
             emptyList()
         }
-        val completedDays = dayDao.countCompletedDays(activeModule.moduleId)
+        val completedNodes = dayDao.countCompletedDays(activeModule.moduleId)
         val completedTasks = taskDao.countCompletedTasks(activeModule.moduleId)
 
         return ActiveModuleDashboard(
             module = activeModule,
-            currentDay = currentDay,
-            currentDayTasks = currentDayTasks,
+            currentDay = currentNode,
+            currentDayTasks = currentNodeTasks,
             dailyProgress = DailyProgress(
-                completedTasks = currentDayTasks.count { it.isCompleted },
-                totalTasks = currentDayTasks.size
+                completedTasks = currentNodeTasks.count { it.isCompleted },
+                totalTasks = currentNodeTasks.size
             ),
             overallProgress = OverallProgress(
-                completedDays = completedDays,
+                completedDays = completedNodes,
                 totalDays = activeModule.totalDays,
                 completedTasks = completedTasks,
                 totalTasks = activeModule.totalTasks,
