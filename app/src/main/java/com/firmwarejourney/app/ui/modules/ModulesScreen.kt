@@ -44,6 +44,7 @@ import java.util.Locale
 fun ModulesScreen(
     modules: List<ModuleSummary>,
     onCreateModuleClick: () -> Unit,
+    onOpenTemplateClick: () -> Unit = {},
     onSwitchActive: (String) -> Unit,
     onToggleArchive: (String, Boolean) -> Unit,
     onDeleteModule: (String) -> Unit,
@@ -76,6 +77,14 @@ fun ModulesScreen(
                     Icon(imageVector = Icons.Outlined.Add, contentDescription = null)
                     Text(" Create Module")
                 }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onOpenTemplateClick,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Get .md Template & AI Roadmap Prompt")
             }
         }
 

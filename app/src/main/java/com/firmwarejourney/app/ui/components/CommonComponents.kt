@@ -31,11 +31,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.firmwarejourney.app.data.local.entity.ModuleTaskEntity
 import com.firmwarejourney.app.domain.parser.ImportPreview
+import com.firmwarejourney.app.domain.parser.ModuleTemplates
 import com.firmwarejourney.app.domain.parser.ParseValidationError
 import java.util.Locale
 
@@ -292,6 +297,86 @@ fun ImportErrorDialog(
         confirmButton = {
             Button(onClick = onDismiss) {
                 Text("OK")
+            }
+        }
+    )
+}
+
+@Composable
+fun TemplateAndPromptDialog(
+    onDismiss: () -> Unit,
+    onCopied: (String) -> Unit
+) {
+    val clipboard = LocalClipboardManager.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Template & AI Prompt",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Copy the AI prompt below to ask any AI assistant (Gemini, ChatGPT, Claude) to build a validator-ready .md roadmap for J-map, or copy the manual .md template.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(ModuleTemplates.AI_AGENT_PROMPT))
+                            onCopied("AI Prompt copied to clipboard.")
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Copy AI Prompt", maxLines = 1)
+                    }
+                    Button(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(ModuleTemplates.PRESCRIBED_MD_TEMPLATE))
+                            onCopied(".md Template copied to clipboard.")
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Copy .md Template", maxLines = 1)
+                    }
+                }
+
+                HorizontalDivider()
+
+                Text(
+                    text = "Prescribed .md Structure",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = ModuleTemplates.PRESCRIBED_MD_TEMPLATE,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
             }
         }
     )

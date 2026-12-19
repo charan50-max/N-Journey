@@ -338,4 +338,13 @@ class MarkdownModuleParserTest {
             assertEquals(4, success.module.maxTasksPerDay)
         }
     }
+
+    @Test
+    fun `17_in_app prescribed template passes full validation`() {
+        val result = parser.parse(ModuleTemplates.PRESCRIBED_MD_TEMPLATE, "template.md")
+        assertTrue("Expected prescribed template to pass validation, got $result", result is ParseResult.Success)
+        val success = result as ParseResult.Success
+        assertEquals(3, success.module.totalDays)
+        assertEquals(11, success.module.totalTasks)
+    }
 }

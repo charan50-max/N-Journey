@@ -47,12 +47,17 @@ fun HomeScreen(
     selectedCompletedDayTasks: Pair<ModuleDayEntity, List<ModuleTaskEntity>>?,
     onToggleTask: (String) -> Unit,
     onCreateModuleClick: () -> Unit,
+    onOpenTemplateClick: () -> Unit = {},
     onOpenCompletedDay: (ModuleDayEntity) -> Unit,
     onCloseCompletedDay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (dashboard == null) {
-        WelcomeScreen(onCreateModuleClick = onCreateModuleClick, modifier = modifier)
+        WelcomeScreen(
+            onCreateModuleClick = onCreateModuleClick,
+            onOpenTemplateClick = onOpenTemplateClick,
+            modifier = modifier
+        )
         return
     }
 

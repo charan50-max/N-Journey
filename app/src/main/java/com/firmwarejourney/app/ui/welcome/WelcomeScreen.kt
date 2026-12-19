@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun WelcomeScreen(
     onCreateModuleClick: () -> Unit,
+    onOpenTemplateClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -77,6 +79,21 @@ fun WelcomeScreen(
                 text = "+ Create Module (.md)",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedButton(
+            onClick = onOpenTemplateClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Text(
+                text = "Get .md Template & AI Prompt",
+                style = MaterialTheme.typography.titleSmall
             )
         }
 

@@ -21,7 +21,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import com.firmwarejourney.app.ui.activity.ActivityScreen
 import com.firmwarejourney.app.ui.components.ImportErrorDialog
 import com.firmwarejourney.app.ui.components.ImportPreviewDialog
+import com.firmwarejourney.app.ui.components.TemplateAndPromptDialog
 import com.firmwarejourney.app.ui.home.HomeScreen
 import com.firmwarejourney.app.ui.modules.ModulesScreen
 import com.firmwarejourney.app.ui.settings.SettingsScreen
@@ -68,6 +71,7 @@ fun FirmwareJourneyRoot(
     val importDialogState by viewModel.importDialogState.collectAsStateWithLifecycle()
     val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
     val restoreDialogState by viewModel.restoreDialogState.collectAsStateWithLifecycle()
+    var showTemplateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collect { msg ->
@@ -153,6 +157,7 @@ fun FirmwareJourneyRoot(
                     selectedCompletedDayTasks = selectedCompletedDayTasks,
                     onToggleTask = viewModel::toggleTask,
                     onCreateModuleClick = launchMarkdownPicker,
+                    onOpenTemplateClick = { showTemplateDialog = true },
                     onOpenCompletedDay = viewModel::openCompletedDayDetails,
                     onCloseCompletedDay = viewModel::closeCompletedDayDetails
                 )
@@ -162,6 +167,7 @@ fun FirmwareJourneyRoot(
                 ModulesScreen(
                     modules = modules,
                     onCreateModuleClick = launchMarkdownPicker,
+                    onOpenTemplateClick = { showTemplateDialog = true },
                     onSwitchActive = viewModel::switchActiveModule,
                     onToggleArchive = viewModel::setModuleArchived,
                     onDeleteModule = viewModel::deleteModule
@@ -246,5 +252,12 @@ fun FirmwareJourneyRoot(
                 }
             )
         }
+    }
+
+    if (showTemplateDialog) {
+        TemplateAndPromptDialog(
+            onDismiss = { showTemplateDialog = false },
+            onCopied = { msg -> viewModel.emitMessage(msg) }
+        )
     }
 }
