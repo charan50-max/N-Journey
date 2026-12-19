@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Firmware Journey</string>
+    <string name="widget_description">Sequential daily learning checklist and progress tracker</string>
+</resources>
