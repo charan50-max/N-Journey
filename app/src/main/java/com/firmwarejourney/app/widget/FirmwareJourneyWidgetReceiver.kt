@@ -6,10 +6,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import com.firmwarejourney.app.FirmwareJourneyApp
 import com.firmwarejourney.app.MainActivity
 import com.firmwarejourney.app.R
@@ -54,9 +54,6 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
             R.id.task_title_3,
             R.id.task_title_4
         )
-
-        private val COLOR_TEXT_PRIMARY = Color.parseColor("#F3F4F6")
-        private val COLOR_TEXT_COMPLETED = Color.parseColor("#6B7280")
 
         suspend fun updateAllWidgets(context: Context) {
             val appContext = context.applicationContext
@@ -177,6 +174,8 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_daily_progress_row, openAppPendingIntent)
 
             // Bind up to 4 interactive task rows
+            val textPrimaryColor = ContextCompat.getColor(context, R.color.widget_text_primary)
+            val textCompletedColor = ContextCompat.getColor(context, R.color.widget_text_completed)
             val tasks = dashboard.currentDayTasks.take(4)
             for (i in 0 until 4) {
                 if (i < tasks.size) {
@@ -189,7 +188,7 @@ class FirmwareJourneyWidgetReceiver : AppWidgetProvider() {
                     views.setTextViewText(TASK_TITLE_IDS[i], task.title)
                     views.setTextColor(
                         TASK_TITLE_IDS[i],
-                        if (task.isCompleted) COLOR_TEXT_COMPLETED else COLOR_TEXT_PRIMARY
+                        if (task.isCompleted) textCompletedColor else textPrimaryColor
                     )
                     views.setInt(
                         TASK_TITLE_IDS[i],

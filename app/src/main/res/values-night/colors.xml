@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System Dark Mode widget palette (matte black One UI aesthetic) -->
+    <color name="widget_bg">#000000</color>
+    <color name="widget_border">#000000</color>
+    <color name="widget_title">#FFFFFF</color>
+    <color name="widget_text_primary">#F2F2F7</color>
+    <color name="widget_text_secondary">#8E8E93</color>
+    <color name="widget_text_completed">#636366</color>
+    <color name="widget_divider">#1C1C1E</color>
+    <color name="widget_track">#1C1C1E</color>
+    <color name="widget_accent">#22C55E</color>
+    <color name="widget_check_stroke">#636366</color>
+    <color name="widget_check_mark">#000000</color>
+    <color name="widget_proceed_bg">#162920</color>
+    <color name="widget_proceed_text">#4ADE80</color>
+</resources>

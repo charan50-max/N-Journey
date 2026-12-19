@@ -4,11 +4,11 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#22C55E"
+        android:fillColor="@color/widget_accent"
         android:pathData="M12,3a9,9 0,1 0,0 18a9,9 0,1 0,0 -18z" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#000000"
+        android:strokeColor="@color/widget_check_mark"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="2.4"

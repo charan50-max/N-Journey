@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System Light Mode widget palette -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_border">#E2E8F0</color>
+    <color name="widget_title">#0F172A</color>
+    <color name="widget_text_primary">#1E293B</color>
+    <color name="widget_text_secondary">#64748B</color>
+    <color name="widget_text_completed">#94A3B8</color>
+    <color name="widget_divider">#E2E8F0</color>
+    <color name="widget_track">#E2E8F0</color>
+    <color name="widget_accent">#059669</color>
+    <color name="widget_check_stroke">#94A3B8</color>
+    <color name="widget_check_mark">#FFFFFF</color>
+    <color name="widget_proceed_bg">#D1FAE5</color>
+    <color name="widget_proceed_text">#065F46</color>
+</resources>

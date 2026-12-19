@@ -27,7 +27,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="J-map"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/widget_title"
             android:textSize="15sp" />
 
         <TextView
@@ -38,18 +38,18 @@
             android:fontFamily="sans-serif"
             android:maxLines="2"
             android:text="Tap to import a local .md roadmap"
-            android:textColor="#8E8E93"
+            android:textColor="@color/widget_text_secondary"
             android:textSize="13sp" />
     </LinearLayout>
 
-    <!-- Active Node Checklist Container (Native One UI Matte Black Aesthetic) -->
+    <!-- Active Node Checklist Container (Follows System Light / Dark Mode) -->
     <LinearLayout
         android:id="@+id/widget_active_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Clean Title Case Header (matching Samsung Calendar Widget) -->
+        <!-- Clean Title Case Header -->
         <LinearLayout
             android:id="@+id/widget_header"
             android:layout_width="match_parent"
@@ -66,7 +66,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="J-map"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/widget_title"
                 android:textSize="14.5sp" />
 
             <TextView
@@ -76,11 +76,11 @@
                 android:layout_marginStart="10dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Node 1/5"
-                android:textColor="#8E8E93"
+                android:textColor="@color/widget_text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Single Sleek Daily Progress Line -->
+        <!-- Single Sleek Progress Line -->
         <LinearLayout
             android:id="@+id/widget_daily_progress_row"
             android:layout_width="match_parent"
@@ -106,7 +106,7 @@
                 android:layout_marginStart="8dp"
                 android:fontFamily="sans-serif"
                 android:text="0/4"
-                android:textColor="#636366"
+                android:textColor="@color/widget_text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -116,7 +116,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="7dp"
             android:layout_marginBottom="4dp"
-            android:background="#1C1C1E"
+            android:background="@color/widget_divider"
             android:contentDescription="@null" />
 
         <!-- 4 Simultaneous Interactive Task Rows -->
@@ -152,7 +152,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -181,7 +181,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -210,7 +210,7 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -239,12 +239,12 @@
                     android:ellipsize="end"
                     android:fontFamily="sans-serif"
                     android:maxLines="1"
-                    android:textColor="#F2F2F7"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Explicit Proceed Action (only shown when all tasks in current Node are checked) -->
+        <!-- Explicit Proceed Action (shown when all tasks in current Node are checked) -->
         <TextView
             android:id="@+id/widget_proceed_button"
             android:layout_width="match_parent"
@@ -256,7 +256,7 @@
             android:paddingTop="5dp"
             android:paddingBottom="5dp"
             android:text="Proceed to Node 2 →"
-            android:textColor="#4ADE80"
+            android:textColor="@color/widget_proceed_text"
             android:textSize="12sp"
             android:visibility="gone" />
 
@@ -275,7 +275,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif"
                 android:text="0.0% overall"
-                android:textColor="#636366"
+                android:textColor="@color/widget_text_secondary"
                 android:textSize="11sp" />
 
             <ProgressBar
